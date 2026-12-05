@@ -252,18 +252,28 @@ async def get_all_ai_models(refresh: bool = False):
                 "has_api_key": bool(os.getenv("GEMINI_API_KEY", "").strip()),
                 "models": [
                     {
+                        "id": "gemini-4-hydrogen",
+                        "name": "Gemini 4 Hydrogen",
+                        "provider": "Google",
+                        "tag": "Flagship • Next-Gen Reasoning & Speed",
+                        "badge": "Recommended",
+                        "description": "Google's flagship Gemini 4 Hydrogen model with 1M context, 65K output, multimodal understanding, and grounded search.",
+                        "context_length": 1048576,
+                        "pricing": {"is_free": True}
+                    },
+                    {
                         "id": "gemini-3.8-flash",
                         "name": "Gemini 3.8 Flash",
                         "provider": "Google",
-                        "tag": "Flagship • Ultra-Fast & Grounded",
-                        "badge": "Recommended",
-                        "description": "Google's newest high-speed multimodal reasoning model with real-time response generation.",
+                        "tag": "Ultra-Fast & Grounded",
+                        "badge": "Fast",
+                        "description": "Google's high-speed multimodal reasoning model with real-time response generation.",
                         "context_length": 1000000,
                         "pricing": {"is_free": True}
                     },
                     {
-                        "id": "gemini-3.5-flash",
-                        "name": "Gemini 3.5 Flash",
+                        "id": "gemini-3.6-flash",
+                        "name": "Gemini 3.6 Flash",
                         "provider": "Google",
                         "tag": "Smart & Balanced",
                         "badge": "Popular",

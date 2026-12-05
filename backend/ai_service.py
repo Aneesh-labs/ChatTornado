@@ -116,38 +116,66 @@ def generate_offline_smart_reply(prompt: str, mode: str = "DEFAULT") -> str:
     )
 
 # Active high-performance Gemini models with robust fallback
+PRIMARY_GEMINI_MODEL = "gemini-4-hydrogen"
+
 RECOMMENDED_GEMINI_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-    "gemini-2.5-pro",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-pro-preview",
 ]
+
+ACTIVE_GEMINI_MODELS = {
+    "gemini-4-hydrogen",
+    "gemini-4-carbon",
+    "gemini-4-argon",
+    "gemini-4-neon",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-pro-preview",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-3.8-live",
+    "gemini-3.8-live-extended-thinking",
+}
 
 _LAST_WORKING_GEMINI_MODEL: Optional[str] = None
 _UNAVAILABLE_GEMINI_MODELS: set = set()
 
 
 def normalize_gemini_model(model_name: Optional[str]) -> str:
-    """Maps frontend requested model slugs to active, working upstream Gemini API models."""
+    """Maps requested model slugs to active upstream Gemini API models, routing legacy/default requests to Gemini 4 Hydrogen."""
     if not model_name or not isinstance(model_name, str):
-        return "gemini-2.5-flash"
+        return PRIMARY_GEMINI_MODEL
     raw = model_name.strip()
     if not raw or "/" in raw:
         return raw  # Preserve OpenRouter provider/model slugs
     lower = raw.lower()
+    if lower in ACTIVE_GEMINI_MODELS:
+        return lower
+    if "hydrogen" in lower:
+        return "gemini-4-hydrogen"
+    if "carbon" in lower:
+        return "gemini-4-carbon"
+    if "argon" in lower:
+        return "gemini-4-argon"
+    if "neon" in lower:
+        return "gemini-4-neon"
     if "live" in lower:
-        return "gemini-2.0-flash-exp"
-    if "pro" in lower:
-        return "gemini-2.5-pro"
-    if "3.8" in lower or "2.5-flash" in lower:
-        return "gemini-2.5-flash"
-    if "3.5" in lower or "2.0-flash" in lower:
-        return "gemini-2.0-flash"
-    if "3.1" in lower or "1.5-flash" in lower or "lite" in lower:
-        return "gemini-1.5-flash"
-    if any(lower.startswith(p) for p in ("gemini-2.5-", "gemini-2.0-", "gemini-1.5-")):
-        return raw
-    return "gemini-2.5-flash"
+        return "gemini-3.8-live-extended-thinking" if "thinking" in lower else "gemini-3.8-live"
+    if "3.8" in lower:
+        return "gemini-3.8-flash"
+    if "3.6" in lower:
+        return "gemini-3.6-flash"
+    if "3.5" in lower and "lite" in lower:
+        return "gemini-3.5-flash-lite"
+    if "3.1" in lower and "pro" in lower:
+        return "gemini-3.1-pro-preview"
+    if "3.1" in lower and "lite" in lower:
+        return "gemini-3.1-flash-lite"
+    return PRIMARY_GEMINI_MODEL
 
 
 def extract_chunk_text(chunk: Any) -> str:
@@ -333,7 +361,10 @@ async def extract_multimodal_image_parts(prompt_text: str) -> Tuple[str, List[An
     Extracts images from local /uploads/, base64 data URIs, or full URLs,
     converts them into Google GenAI binary types.Part objects, and returns cleaned prompt.
     """
-    from google.genai import types
+    try:
+        from google.genai import types
+    except ImportError:
+        return prompt_text, []
     
     clean_text = prompt_text
     image_parts = []
@@ -744,7 +775,10 @@ async def generate_ai_text(
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         print("[AI_SERVICE] No GEMINI_API_KEY set - using smart offline engine", flush=True)
-        return generate_offline_smart_reply(clean_prompt, preferred_model)
+        return (
+            generate_offline_smart_reply(clean_prompt, preferred_model)
+            + "\n\n_(Offline Mode — configure `GEMINI_API_KEY` for live Gemini 4 Hydrogen responses.)_"
+        )
 
     clean_prompt = prompt.strip()
 
@@ -782,41 +816,51 @@ async def generate_ai_text(
             for it in web_items[:4]:
                 search_sources.append(f"• [{it['title']}]({it['url']})")
 
-    # Image extraction logic
-    from google import genai
-    from google.genai import types
+    # Build strictly alternating history before SDK/REST strategies
+    filtered = []
+    for h in chat_history:
+        role = "user" if h.get("is_user") or h.get("role") == "user" else "model"
+        text_content = (h.get("text") or "").strip()
+        if not text_content:
+            continue
+        if filtered and filtered[-1]["role"] == role:
+            filtered[-1]["text"] += "\n" + text_content
+        else:
+            filtered.append({"role": role, "text": text_content})
+
+    # If the last history item is a user turn, we must merge or drop to maintain alternation
+    if filtered and filtered[-1]["role"] == "user":
+        if filtered[-1]["text"] == clean_prompt:
+            filtered.pop()
+        else:
+            clean_prompt = filtered.pop()["text"] + "\n" + clean_prompt
+
+    # Gemini requires contents to start with 'user'
+    while filtered and filtered[0]["role"] != "user":
+        filtered.pop(0)
 
     clean_prompt, image_parts = await extract_multimodal_image_parts(clean_prompt)
 
-
+    preferred_model = normalize_gemini_model(preferred_model)
+    global _LAST_WORKING_GEMINI_MODEL
+    models_to_try = []
+    if _LAST_WORKING_GEMINI_MODEL and _LAST_WORKING_GEMINI_MODEL not in _UNAVAILABLE_GEMINI_MODELS:
+        models_to_try.append(_LAST_WORKING_GEMINI_MODEL)
+    for m in RECOMMENDED_GEMINI_MODELS:
+        if m not in _UNAVAILABLE_GEMINI_MODELS and m not in models_to_try:
+            models_to_try.append(m)
+    if not models_to_try:
+        _UNAVAILABLE_GEMINI_MODELS.clear()
+        models_to_try = list(RECOMMENDED_GEMINI_MODELS)
+    if preferred_model and "/" not in preferred_model and preferred_model not in _UNAVAILABLE_GEMINI_MODELS:
+        models_to_try = [preferred_model] + [m for m in models_to_try if m != preferred_model]
 
     # Strategy 1: Google GenAI SDK
     try:
+        from google import genai
+        from google.genai import types
         client = genai.Client(api_key=api_key)
 
-        # Build strictly alternating history
-        filtered = []
-        for h in chat_history:
-            role = "user" if h.get("is_user") or h.get("role") == "user" else "model"
-            text_content = (h.get("text") or "").strip()
-            if not text_content:
-                continue
-            if filtered and filtered[-1]["role"] == role:
-                filtered[-1]["text"] += "\n" + text_content
-            else:
-                filtered.append({"role": role, "text": text_content})
-                
-        # If the last history item is a user turn, we must merge or drop to maintain alternation
-        if filtered and filtered[-1]["role"] == "user":
-            if filtered[-1]["text"] == clean_prompt:
-                filtered.pop()
-            else:
-                clean_prompt = filtered.pop()["text"] + "\n" + clean_prompt
-
-        # Gemini requires contents to start with 'user'
-        while filtered and filtered[0]["role"] != "user":
-            filtered.pop(0)
-            
         contents = []
         # Keep recent turns only
         for f in filtered[-10:]:
@@ -856,20 +900,6 @@ async def generate_ai_text(
                 threshold=types.HarmBlockThreshold.BLOCK_NONE,
             ),
         ]
-
-        preferred_model = normalize_gemini_model(preferred_model)
-        global _LAST_WORKING_GEMINI_MODEL
-        models_to_try = []
-        if _LAST_WORKING_GEMINI_MODEL and _LAST_WORKING_GEMINI_MODEL not in _UNAVAILABLE_GEMINI_MODELS:
-            models_to_try.append(_LAST_WORKING_GEMINI_MODEL)
-        for m in RECOMMENDED_GEMINI_MODELS:
-            if m not in _UNAVAILABLE_GEMINI_MODELS and m not in models_to_try:
-                models_to_try.append(m)
-        if not models_to_try:
-            _UNAVAILABLE_GEMINI_MODELS.clear()
-            models_to_try = list(RECOMMENDED_GEMINI_MODELS)
-        if preferred_model and preferred_model not in _UNAVAILABLE_GEMINI_MODELS:
-            models_to_try = [preferred_model] + [m for m in models_to_try if m != preferred_model]
 
         search_needed = bool(
             not image_parts and (
@@ -963,12 +993,7 @@ async def generate_ai_text(
             {"category": "HARM_CATEGORY_CIVIC_INTEGRITY", "threshold": "BLOCK_NONE"}
         ]
 
-        for model_name in [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-1.5-flash",
-            "gemini-2.5-pro",
-        ]:
+        for model_name in models_to_try:
             for use_search in [True, False]:
                 try:
                     print(f"[AI_SERVICE] Trying REST API with {model_name} (search={use_search})...", flush=True)
@@ -1301,7 +1326,7 @@ async def ai_clean_text(text: str) -> str:
 
     try:
         import httpx
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{PRIMARY_GEMINI_MODEL}:generateContent?key={api_key}"
         payload = {
             "system_instruction": {"parts": [{"text": PROMPT_CLEANUP}]},
             "contents": [{"role": "user", "parts": [{"text": text}]}]
@@ -1324,7 +1349,7 @@ async def ai_summarize_chat(messages_text: str) -> str:
 
     try:
         import httpx
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{PRIMARY_GEMINI_MODEL}:generateContent?key={api_key}"
         payload = {
             "system_instruction": {"parts": [{"text": PROMPT_SUMMARIZE}]},
             "contents": [{"role": "user", "parts": [{"text": messages_text}]}]
@@ -1548,8 +1573,14 @@ async def generate_ai_text_stream(
             logger.warning("Failed to load user persona: %s", pe)
 
     # 3. Handle image extraction from local uploads, base64, and URLs
-    from google import genai
-    from google.genai import types
+    try:
+        from google import genai
+        from google.genai import types
+    except ImportError:
+        fallback_res = await generate_ai_text(prompt, chat_history, system_prompt, preferred_model=preferred_model)
+        if on_chunk:
+            await on_chunk(fallback_res)
+        return fallback_res
 
     clean_prompt, image_parts = await extract_multimodal_image_parts(clean_prompt)
 
@@ -1866,7 +1897,7 @@ Output strictly a JSON array of 3 strings: ["query1", "query2", "query3"]. Outpu
 
         decomp_res = await asyncio.wait_for(
             client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+                model=PRIMARY_GEMINI_MODEL,
                 contents=decomp_prompt
             ),
             timeout=20.0
@@ -1939,7 +1970,7 @@ Synthesize all relevant findings, empirical comparisons, mathematical models (if
             max_output_tokens=8192,
         )
         research_stream = await client.aio.models.generate_content_stream(
-            model="gemini-2.5-flash",
+            model=PRIMARY_GEMINI_MODEL,
             contents=[types.Content(role="user", parts=[types.Part.from_text(text=research_prompt)])],
             config=gen_config
         )
@@ -1954,7 +1985,7 @@ Synthesize all relevant findings, empirical comparisons, mathematical models (if
         try:
             fallback = await asyncio.wait_for(
                 client.aio.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=PRIMARY_GEMINI_MODEL,
                     contents=research_prompt,
                     config=types.GenerateContentConfig(system_instruction=PROMPT_RESEARCH)
                 ),
@@ -2139,7 +2170,7 @@ async def ai_arcade_companion(
             from google import genai
             client = genai.Client(api_key=api_key)
             kwargs: Dict[str, Any] = {
-                "model": "gemini-2.5-flash",
+                "model": PRIMARY_GEMINI_MODEL,
                 "system_instruction": sys_instr,
                 "input": prompt,
                 "tools": arcade_tools,
@@ -2164,7 +2195,7 @@ async def ai_arcade_companion(
 
             if fn_results:
                 interaction = client.interactions.create(
-                    model="gemini-2.5-flash",
+                    model=PRIMARY_GEMINI_MODEL,
                     system_instruction=sys_instr,
                     previous_interaction_id=getattr(interaction, "id", None),
                     input=fn_results,
@@ -2177,7 +2208,7 @@ async def ai_arcade_companion(
                 return {
                     "reply": reply or f"Instrument command ready: {tool_actions[0]['name']}.",
                     "interaction_id": getattr(interaction, "id", None),
-                    "model": "gemini-2.5-flash",
+                    "model": PRIMARY_GEMINI_MODEL,
                     "personalized": True,
                     "tool_actions": tool_actions,
                 }
@@ -2341,7 +2372,7 @@ async def ai_arcade_mission(
 
             client = genai.Client(api_key=api_key)
             interaction = client.interactions.create(
-                model="gemini-2.5-flash",
+                model=PRIMARY_GEMINI_MODEL,
                 input=prompt,
                 response_format={
                     "type": "text",
@@ -2353,7 +2384,7 @@ async def ai_arcade_mission(
             raw_text = (getattr(interaction, "output_text", None) or "").strip()
             if raw_text:
                 data = json.loads(raw_text)
-                return {**data, "model": "gemini-2.5-flash", "personalized": True}
+                return {**data, "model": PRIMARY_GEMINI_MODEL, "personalized": True}
         except Exception as exc:
             logger.warning("ai_arcade_mission structured output fallback: %s", exc)
 

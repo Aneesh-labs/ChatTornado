@@ -31,7 +31,7 @@ class VortexAIGateway:
             gemini = self.router.providers["google_gemini"]
             if gemini.is_available():
                 logger.info("Primary provider %s failed, gracefully failing over to Google Gemini", provider.name)
-                request.preferred_model = "gemini-3.8-flash"
+                request.preferred_model = "gemini-4-hydrogen"
                 response = await gemini.generate_text(request)
 
         return response
@@ -56,7 +56,7 @@ class VortexAIGateway:
             gemini = self.router.providers["google_gemini"]
             if gemini.is_available():
                 logger.info("Primary stream provider %s failed, gracefully failing over to Google Gemini", provider.name)
-                request.preferred_model = "gemini-3.8-flash"
+                request.preferred_model = "gemini-4-hydrogen"
                 response = await gemini.stream_text(request, on_chunk=on_chunk)
 
         return response

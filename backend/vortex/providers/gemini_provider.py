@@ -12,8 +12,9 @@ from .base import BaseAIProvider, ProviderCapabilities, AIRequest, AIResponse, T
 logger = logging.getLogger("chat_tornado.vortex.providers.gemini")
 
 DEFAULT_GEMINI_MODELS = [
+    "gemini-4-hydrogen",
     "gemini-3.8-flash",
-    "gemini-3.5-flash",
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-pro-preview",
 ]
@@ -46,18 +47,28 @@ class GeminiProvider(BaseAIProvider):
 
         models = [
             {
+                "id": "gemini-4-hydrogen",
+                "name": "Gemini 4 Hydrogen",
+                "provider": "Google",
+                "tag": "Flagship • Next-Gen Reasoning & Speed",
+                "badge": "Recommended",
+                "description": "Google's flagship Gemini 4 Hydrogen model with 1M context, 65K output, multimodal understanding, and grounded search.",
+                "context_length": 1048576,
+                "pricing": {"is_free": True}
+            },
+            {
                 "id": "gemini-3.8-flash",
                 "name": "Gemini 3.8 Flash",
                 "provider": "Google",
-                "tag": "Flagship • Ultra-Fast & Grounded",
-                "badge": "Recommended",
-                "description": "Google's newest high-speed multimodal reasoning model with real-time response generation.",
+                "tag": "Ultra-Fast & Grounded",
+                "badge": "Fast",
+                "description": "Google's high-speed multimodal reasoning model with real-time response generation.",
                 "context_length": 1000000,
                 "pricing": {"is_free": True}
             },
             {
-                "id": "gemini-3.5-flash",
-                "name": "Gemini 3.5 Flash",
+                "id": "gemini-3.6-flash",
+                "name": "Gemini 3.6 Flash",
                 "provider": "Google",
                 "tag": "Smart & Balanced",
                 "badge": "Popular",
@@ -124,8 +135,10 @@ class GeminiProvider(BaseAIProvider):
         from google import genai
         from google.genai import types
 
+        from ai_service import normalize_gemini_model
         client = genai.Client(api_key=api_key)
-        preferred = request.preferred_model if request.preferred_model in DEFAULT_GEMINI_MODELS else "gemini-3.8-flash"
+        normalized = normalize_gemini_model(request.preferred_model)
+        preferred = normalized if normalized in DEFAULT_GEMINI_MODELS else "gemini-4-hydrogen"
         models_to_try = [preferred] + [m for m in DEFAULT_GEMINI_MODELS if m != preferred]
 
         # Prepare alternating contents
@@ -188,8 +201,10 @@ class GeminiProvider(BaseAIProvider):
         from google import genai
         from google.genai import types
 
+        from ai_service import normalize_gemini_model
         client = genai.Client(api_key=api_key)
-        preferred = request.preferred_model if request.preferred_model in DEFAULT_GEMINI_MODELS else "gemini-3.8-flash"
+        normalized = normalize_gemini_model(request.preferred_model)
+        preferred = normalized if normalized in DEFAULT_GEMINI_MODELS else "gemini-4-hydrogen"
         models_to_try = [preferred] + [m for m in DEFAULT_GEMINI_MODELS if m != preferred]
 
         contents = []

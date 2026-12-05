@@ -78,23 +78,23 @@ class VortexModelRouter:
         # 4. Task-based intelligent routing
         task = request.task_type or self.detect_task_type(request.prompt)
 
-        # A. Coding task -> OpenRouter coder (e.g. DeepSeek/Qwen) if available, else Gemini
+        # A. Coding task -> OpenRouter coder (e.g. DeepSeek/Qwen) if available, else Gemini 4 Hydrogen
         if task == TaskType.CODING:
             if openrouter.is_available():
                 return openrouter, "qwen/qwen-2.5-coder-32b-instruct"
             if gemini.is_available():
-                return gemini, "gemini-3.8-flash"
+                return gemini, "gemini-4-hydrogen"
 
-        # B. Heavy reasoning task -> Gemini 3.1 Pro or DeepSeek
+        # B. Heavy reasoning task -> Gemini 4 Hydrogen or DeepSeek
         if task == TaskType.REASONING:
             if gemini.is_available():
-                return gemini, "gemini-3.1-pro-preview"
+                return gemini, "gemini-4-hydrogen"
             if openrouter.is_available():
                 return openrouter, "deepseek/deepseek-chat"
 
-        # C. Default conversation & summarization -> Ultra-fast Gemini 3.8 Flash
+        # C. Default conversation & summarization -> Gemini 4 Hydrogen
         if gemini.is_available():
-            return gemini, "gemini-3.8-flash"
+            return gemini, "gemini-4-hydrogen"
 
         # D. Cloud fallback -> OpenRouter free/default
         if openrouter.is_available():
@@ -105,7 +105,7 @@ class VortexModelRouter:
             return local, "local/llama3"
 
         # Return default gemini adapter (it will return clean error message if key missing)
-        return gemini, "gemini-3.8-flash"
+        return gemini, "gemini-4-hydrogen"
 
 
 vortex_router = VortexModelRouter()

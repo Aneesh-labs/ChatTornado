@@ -24,34 +24,51 @@ import API from "../../../Services/API";
 // Curated Google Gemini Foundation Models
 export const GOOGLE_MODELS = [
     {
+        id: "gemini-4-hydrogen",
+        name: "Gemini 4 Hydrogen",
+        provider: "Google",
+        version: "v4 Hydrogen",
+        tag: "Flagship • Next-Gen Reasoning & Speed",
+        badge: "Recommended",
+        badgeStyle: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.3)]",
+        icon: Zap,
+        iconColor: "text-cyan-400",
+        iconBg: "bg-cyan-500/10 border-cyan-500/30",
+        description: "Google's flagship Gemini 4 Hydrogen model — 1M context, 65K output, multimodal understanding, and real-time Google Search grounding.",
+        speed: "0.2s (Ultra-fast)",
+        intelligence: "Maximum",
+        context_length: 1048576,
+        pricing: { is_free: true, prompt: "0", completion: "0" }
+    },
+    {
         id: "gemini-3.8-flash",
         name: "Gemini 3.8 Flash",
         provider: "Google",
         version: "v3.8",
-        tag: "Latest • Fastest & Smartest",
-        badge: "⚡ New",
+        tag: "Ultra-Fast & Grounded",
+        badge: "⚡ Fast",
         badgeStyle: "bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-[0_0_10px_rgba(244,63,94,0.3)]",
         icon: Zap,
         iconColor: "text-rose-400",
         iconBg: "bg-rose-500/10 border-rose-500/30",
-        description: "Google's newest flagship model — fastest inference, highest reasoning accuracy, and real-time Google Search grounding.",
+        description: "High-speed multimodal reasoning model with fast inference and real-time Google Search grounding.",
         speed: "0.2s (Ultra-fast)",
         intelligence: "Maximum",
         context_length: 1000000,
         pricing: { is_free: true, prompt: "0", completion: "0" }
     },
     {
-        id: "gemini-3.5-flash",
-        name: "Gemini 3.5 Flash",
+        id: "gemini-3.6-flash",
+        name: "Gemini 3.6 Flash",
         provider: "Google",
-        version: "v3.5",
+        version: "v3.6",
         tag: "Smart & Balanced",
-        badge: "Recommended",
-        badgeStyle: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.3)]",
+        badge: "Popular",
+        badgeStyle: "bg-sky-500/20 text-sky-300 border-sky-500/40 shadow-[0_0_10px_rgba(56,189,248,0.3)]",
         icon: Zap,
-        iconColor: "text-cyan-400",
-        iconBg: "bg-cyan-500/10 border-cyan-500/30",
-        description: "Proven multimodal model with integrated Google Search grounding, fast reasoning, and balanced conversational depth.",
+        iconColor: "text-sky-400",
+        iconBg: "bg-sky-500/10 border-sky-500/30",
+        description: "Balanced multimodal model with integrated Google Search grounding, fast reasoning, and conversational depth.",
         speed: "0.3s (Ultra-fast)",
         intelligence: "Very High",
         context_length: 1000000,
@@ -187,18 +204,24 @@ export const ALL_MODELS = [...GOOGLE_MODELS, ...OPENROUTER_MODELS];
 export const STORAGE_KEY_GOOGLE_MODEL = "vortex_selected_google_model";
 
 export const normalizeGoogleModel = (modelId) => {
-    if (!modelId || typeof modelId !== "string") return "gemini-3.8-flash";
+    if (!modelId || typeof modelId !== "string") return "gemini-4-hydrogen";
     const trimmed = modelId.trim();
-    if (!trimmed) return "gemini-3.8-flash";
+    if (!trimmed) return "gemini-4-hydrogen";
     const lower = trimmed.toLowerCase();
-    if (lower.startsWith("gemini-2.5-") || lower.startsWith("gemini-2.0-") || lower.startsWith("gemini-1.5-") || lower.startsWith("gemini-1.0-")) {
-        return "gemini-3.8-flash";
+    if (
+        lower.startsWith("gemini-2.5-") ||
+        lower.startsWith("gemini-2.0-") ||
+        lower.startsWith("gemini-1.5-") ||
+        lower.startsWith("gemini-1.0-") ||
+        lower === "gemini-3.5-flash"
+    ) {
+        return "gemini-4-hydrogen";
     }
     return trimmed;
 };
 
 export const getSelectedGoogleModel = () => {
-    if (typeof window === "undefined") return "gemini-3.8-flash";
+    if (typeof window === "undefined") return "gemini-4-hydrogen";
     const saved = localStorage.getItem(STORAGE_KEY_GOOGLE_MODEL);
     const normalized = normalizeGoogleModel(saved);
     if (saved && saved !== normalized) {

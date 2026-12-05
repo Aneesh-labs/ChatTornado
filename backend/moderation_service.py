@@ -62,7 +62,7 @@ Guidelines:
 
         client = genai.Client(api_key=gemini_key)
         response = await client.aio.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-4-hydrogen",
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.1,

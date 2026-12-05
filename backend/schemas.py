@@ -2,7 +2,7 @@
 # Complete schemas with all auth, messages, and WebRTC support
 
 from pydantic import BaseModel, EmailStr, Field, validator
-from typing import Optional, List, Any
+from typing import Optional, List, Any, Union
 from datetime import datetime
 from enum import Enum
 
