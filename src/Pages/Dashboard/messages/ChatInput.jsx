@@ -869,7 +869,7 @@ const ChatInput = React.memo(({ onSend, replyTo, onCancelReply, selectedUser, so
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onPaste={handlePaste}
-            className={`px-2 sm:px-4 py-2 sm:py-3 border-t ${theme.border} bg-black/25 backdrop-blur-2xl flex-shrink-0 w-full select-none safe-area-bottom relative ${
+            className={`px-2 sm:px-4 py-2 sm:py-3 border-t ${theme.border} bg-black/25 backdrop-blur-2xl flex-shrink-0 w-full select-none safe-area-bottom relative z-30 ${
                 isDragging ? "ring-2 ring-cyan-400 bg-cyan-950/30" : ""
             }`}
         >
@@ -1283,7 +1283,7 @@ const ChatInput = React.memo(({ onSend, replyTo, onCancelReply, selectedUser, so
                     <>
                         <input ref={fileInputRef} type="file" multiple className="hidden" accept="image/*,video/*,audio/*,.pdf,.csv,.tsv,.json,.txt,.md,.py,.js,.jsx,.ts,.tsx,.html,.css,.sql,.env,.yml,.yaml,.xml,.log,.rs,.go,.java,.c,.cpp,.h" onChange={handleAttachment} />
 
-                        <div className="flex gap-1 flex-shrink-0 items-center">
+                        <div className="relative z-20 flex gap-1 flex-shrink-0 items-center">
                             <IconBtn
                                 title="VORTEX AI Message Assistant (Tone Polisher & Translation)"
                                 onClick={() => setAiAssistModalOpen(true)}
@@ -1388,7 +1388,7 @@ const ChatInput = React.memo(({ onSend, replyTo, onCancelReply, selectedUser, so
                             </AnimatePresence>
                         </div>
 
-                        <div className={`flex-1 flex items-end gap-1.5 ${theme.input} border border-white/10 rounded-2xl px-3.5 py-2 sm:py-2.5 bg-white/[0.035] backdrop-blur-xl focus-within:border-sky-400/40 focus-within:bg-white/[0.06] focus-within:shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-all duration-200 min-w-0`}>
+                        <div className={`relative z-10 flex-1 flex items-end gap-1.5 ${theme.input} border border-white/10 rounded-2xl px-3.5 py-2 sm:py-2.5 bg-white/[0.035] backdrop-blur-xl focus-within:border-sky-400/40 focus-within:bg-white/[0.06] focus-within:shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-all duration-200 min-w-0`}>
                             {/* AI Polish & Tone Rewrite Wand */}
                             {text.trim().length > 2 && (
                                 <div className="relative shrink-0 mb-1">

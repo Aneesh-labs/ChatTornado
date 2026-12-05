@@ -253,7 +253,7 @@ const ChatHeader = React.memo(({
 
 
     return (
-        <div className={`relative z-30 flex items-center justify-between gap-2 overflow-hidden flex-nowrap px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-cyan-500/20 backdrop-blur-2xl bg-[#090c14]/90 shadow-[0_4px_24px_rgba(0,0,0,0.45)] flex-shrink-0 w-full select-none`}>
+        <div className={`relative z-50 flex items-center justify-between gap-2 flex-nowrap px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-cyan-500/20 backdrop-blur-2xl bg-[#090c14]/90 shadow-[0_4px_24px_rgba(0,0,0,0.45)] flex-shrink-0 w-full select-none`}>
             {/* Sci-Fi Hologram Sweeper Beam */}
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-60 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
@@ -569,14 +569,14 @@ const ChatHeader = React.memo(({
                             {showMoreMenu && (
                                 <>
                                     <div 
-                                        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" 
+                                        className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm" 
                                         onClick={() => setShowMoreMenu(false)} 
                                     />
                                     <motion.div
                                         initial={{ opacity: 0, scale: 0.95, y: -5 }}
                                         animate={{ opacity: 1, scale: 1, y: 0 }}
                                         exit={{ opacity: 0, scale: 0.95, y: -5 }}
-                                        className="fixed top-14 right-2 z-50 bg-[#0c101c]/98 backdrop-blur-2xl border border-cyan-500/30 rounded-2xl shadow-2xl flex flex-col p-2 space-y-1 w-[min(92vw,320px)] max-h-[75vh] overflow-y-auto custom-scrollbar"
+                                        className="fixed top-14 right-2 z-[120] bg-[#0c101c]/98 backdrop-blur-2xl border border-cyan-500/30 rounded-2xl shadow-2xl flex flex-col p-2 space-y-1 w-[min(92vw,320px)] max-h-[75vh] overflow-y-auto custom-scrollbar"
                                     >
                                         {isBotUser && (
                                             <button 
@@ -969,14 +969,14 @@ const ChatHeader = React.memo(({
                             {showMoreMenu && (
                                 <>
                                     <div 
-                                        className="fixed inset-0 z-40" 
+                                        className="fixed inset-0 z-[110]" 
                                         onClick={() => setShowMoreMenu(false)} 
                                     />
                                     <motion.div
                                         initial={{ opacity: 0, scale: 0.95, y: -5 }}
                                         animate={{ opacity: 1, scale: 1, y: 0 }}
                                         exit={{ opacity: 0, scale: 0.95, y: -5 }}
-                                        className="absolute top-full right-0 mt-2 bg-[#0e121b]/95 backdrop-blur-2xl border border-white/15 rounded-xl shadow-2xl flex flex-col p-1.5 z-50 min-w-[200px]"
+                                        className="absolute top-full right-0 mt-2 bg-[#0e121b]/95 backdrop-blur-2xl border border-white/15 rounded-xl shadow-2xl flex flex-col p-1.5 z-[120] min-w-[200px]"
                                     >
                                         {isGroup && (
                                             <button 
