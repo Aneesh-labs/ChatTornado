@@ -13,6 +13,22 @@ export default function VanishModeOverlay({
     const [vanishDuration, setVanishDuration] = useState(10); // seconds
     const [screenshotAlert, setScreenshotAlert] = useState(null);
 
+    const triggerScreenshotWarning = useCallback((method) => {
+        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setScreenshotAlert({
+            time: timeStr,
+            method
+        });
+
+        if (onScreenshotDetected) {
+            onScreenshotDetected(`⚠️ Screenshot / screen grab attempt detected (${timeStr})`);
+        }
+
+        setTimeout(() => {
+            setScreenshotAlert(null);
+        }, 5000);
+    }, [onScreenshotDetected]);
+
     // Screenshot & Screen Capture Detection
     useEffect(() => {
         if (!isActive) return;
@@ -42,23 +58,7 @@ export default function VanishModeOverlay({
             window.removeEventListener("keyup", handleKeyDown);
             document.removeEventListener("visibilitychange", handleVisibilityChange);
         };
-    }, [isActive]);
-
-    const triggerScreenshotWarning = useCallback((method) => {
-        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        setScreenshotAlert({
-            time: timeStr,
-            method
-        });
-
-        if (onScreenshotDetected) {
-            onScreenshotDetected(`⚠️ Screenshot / screen grab attempt detected (${timeStr})`);
-        }
-
-        setTimeout(() => {
-            setScreenshotAlert(null);
-        }, 5000);
-    }, [onScreenshotDetected]);
+    }, [isActive, triggerScreenshotWarning]);
 
     if (!isActive) return null;
 

@@ -11,6 +11,7 @@ import React, {
     useCallback,
     useMemo
 } from "react";
+import ErrorBoundary from "../../Components/ErrorBoundary";
 import GhostChatOverlay from "./messages/GhostChatOverlay";
 
 import API from "../../Services/API";
@@ -2698,6 +2699,7 @@ const Messages = () => {
                     {/* Chat area */}
                     <div className={`flex-1 flex flex-col overflow-hidden relative z-10 min-h-0 min-w-0 ${isMobile && mobileView === "list" ? "hidden lg:flex" : "flex"}`}>
                         {enrichedSelected ? (
+                            <ErrorBoundary compact title="Conversation Render Error">
                             <ChatWindow
                                 enrichedSelected={enrichedSelected}
                                 rightPanelOpen={rightPanelOpen}
@@ -2767,6 +2769,7 @@ const Messages = () => {
                                     e2eeTextEnabled
                                 }}
                             />
+                            </ErrorBoundary>
                         ) : (
                             <EmptyState onOpenSearch={handleOpenSearch} />
                         )}

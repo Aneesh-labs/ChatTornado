@@ -447,7 +447,7 @@ const GhostChatOverlay = ({ ghostChat, socket, onClose }) => {
   const [editValue, setEditValue] = useState('');
   const [showStickerPicker, setShowStickerPicker] = useState(false);
   const [typingSpeed, setTypingSpeed] = useState(0);
-  const [lastTypingTime, setLastTypingTime] = useState(Date.now());
+  const [lastTypingTime, setLastTypingTime] = useState(() => Date.now());
   const [isRecording, setIsRecording] = useState(false);
   const [showDrawing, setShowDrawing] = useState(false);
   const [quantumMode, setQuantumMode] = useState(false);
@@ -467,12 +467,36 @@ const GhostChatOverlay = ({ ghostChat, socket, onClose }) => {
   const typingTimeoutRef = useRef(null);
   const recognitionRef = useRef(null);
 
-  // User ID fallback
-  const myUserId = useRef(
-    sessionStorage.getItem("userId") ||
-    localStorage.getItem("userId") ||
-    'guest_' + Math.random().toString(36).substr(2, 6)
+  // User ID fallback (lazy state initializer avoids impure Math.random() on every render)
+  const [myUserIdValue] = useState(
+    () =>
+      sessionStorage.getItem("userId") ||
+      localStorage.getItem("userId") ||
+      `guest_${Math.random().toString(36).slice(2, 8)}`
   );
+  const myUserId = useRef(myUserIdValue);
+
+  const handleStopTyping = useCallback(() => {
+    if (!socket || socket.readyState !== WebSocket.OPEN || !isConnected || !currentUser?.id) return;
+    socket.send(JSON.stringify({ type: "ghost_stop_typing", receiver_id: currentUser.id }));
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+  }, [socket, currentUser, isConnected]);
+
+  const handleClose = useCallback(() => {
+    debug('Close clicked');
+    if (socket && socket.readyState === WebSocket.OPEN && currentUser?.id) {
+      socket.send(JSON.stringify({ type: "ghost_close", receiver_id: currentUser.id }));
+    }
+    setInput("");
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+    onClose();
+  }, [socket, currentUser, onClose]);
 
   // --- DEBUG: log props on mount ---
   useEffect(() => {
@@ -782,16 +806,7 @@ const GhostChatOverlay = ({ ghostChat, socket, onClose }) => {
     typingTimeoutRef.current = setTimeout(() => {
       handleStopTyping();
     }, 2000);
-  }, [socket, currentUser, isConnected, lastTypingTime, muted]);
-
-  const handleStopTyping = useCallback(() => {
-    if (!socket || socket.readyState !== WebSocket.OPEN || !isConnected || !currentUser?.id) return;
-    socket.send(JSON.stringify({ type: "ghost_stop_typing", receiver_id: currentUser.id }));
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = null;
-    }
-  }, [socket, currentUser, isConnected]);
+  }, [socket, currentUser, isConnected, lastTypingTime, muted, handleStopTyping]);
 
   // --- Input change ---
   const handleInputChange = useCallback((e) => {
@@ -813,20 +828,6 @@ const GhostChatOverlay = ({ ghostChat, socket, onClose }) => {
     }
     socket.send(JSON.stringify({ type: "ghost_accept", receiver_id: currentUser.id }));
   }, [socket, currentUser]);
-
-  // --- Close ---
-  const handleClose = useCallback(() => {
-    debug('Close clicked');
-    if (socket && socket.readyState === WebSocket.OPEN && currentUser?.id) {
-      socket.send(JSON.stringify({ type: "ghost_close", receiver_id: currentUser.id }));
-    }
-    setInput("");
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = null;
-    }
-    onClose();
-  }, [socket, currentUser, onClose]);
 
   // --- Reveal Burn-on-Read Message ---
   const handleRevealBurn = useCallback((msgId) => {

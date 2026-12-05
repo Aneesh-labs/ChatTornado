@@ -574,8 +574,8 @@ export default function LoginDesktop() {
         }
     };
 
-    // Decorative data stream lines
-    const DataStream = () => (
+    // Decorative data stream lines (inlined to avoid creating a component during render)
+    const dataStreamEl = (
         <div className="absolute right-0 top-0 h-full w-px overflow-hidden opacity-20">
             <motion.div
                 animate={{ y: ["-100%", "100%"] }}
@@ -759,7 +759,7 @@ export default function LoginDesktop() {
                         <div className="absolute bottom-3 left-3 h-6 w-6 border-b border-l" style={{ borderColor: activePalette.line }} />
                         <div className="absolute bottom-3 right-3 h-6 w-6 border-b border-r" style={{ borderColor: activePalette.line }} />
 
-                        <DataStream />
+                        {dataStreamEl}
 
                         <form onSubmit={handleSubmit} className="relative p-8 lg:p-10">
                             {/* Header */}

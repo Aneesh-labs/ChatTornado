@@ -50,7 +50,14 @@ export default function ProtectedRoute({ children }) {
     }, [])
 
     if (loading) {
-        return <div>Authenticating...</div>
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-[#070a12] text-white/70 text-xs font-medium">
+                <div className="flex items-center gap-2.5">
+                    <span className="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin" />
+                    <span>Authenticating session...</span>
+                </div>
+            </div>
+        );
     }
 
     if (!authorized) {
