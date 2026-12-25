@@ -1586,8 +1586,9 @@ async def generate_ai_text_stream(
                 preferred_model
             )
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = get_gemini_api_key()
     if not api_key:
+        print("[AI_STREAM] No GEMINI_API_KEY/GOOGLE_API_KEY set - using smart offline engine", flush=True)
         fallback = generate_offline_smart_reply(clean_prompt, preferred_model)
         if on_chunk:
             await on_chunk(fallback)
@@ -1696,7 +1697,7 @@ async def generate_ai_text_stream(
         ordered = list(RECOMMENDED_GEMINI_MODELS)
 
     has_images = len(image_parts) > 0
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
     full_accumulated_text = ""
     grounding_citations = []
 
@@ -1705,6 +1706,8 @@ async def generate_ai_text_stream(
         re.search(r'\b(?:search\s+(?:the\s+)?web|look\s+up|google|latest\s+news|current\s+price|today\'s\s+weather|weather\s+in)\b', clean_prompt, re.IGNORECASE)
     )
     search_quota_failed = False
+
+    print(f"[AI_STREAM] Starting Gemini stream. Candidates: {ordered} | search_needed={search_needed}", flush=True)
 
     for model_name in ordered:
         tool_options = [True, False] if (search_needed and not search_quota_failed) else [False]
@@ -1722,39 +1725,45 @@ async def generate_ai_text_stream(
                     gen_config.tools = [{"google_search": {}}]
 
                 full_accumulated_text = ""
-                response_stream = await asyncio.wait_for(
-                    client.aio.models.generate_content_stream(
+                print(f"[AI_STREAM] Calling {model_name} (search={use_search}, v1beta)...", flush=True)
+
+                async def _consume_model_stream():
+                    nonlocal emitted_any_chunk, full_accumulated_text
+                    stream_obj = await client.aio.models.generate_content_stream(
                         model=model_name,
                         contents=contents,
-                        config=gen_config
-                    ),
-                    timeout=25.0
-                )
-                async for chunk in response_stream:
-                    chunk_text = extract_chunk_text(chunk)
-                    if chunk_text:
-                        emitted_any_chunk = True
-                        full_accumulated_text += chunk_text
-                        if on_chunk:
-                            await on_chunk(chunk_text)
+                        config=gen_config,
+                    )
+                    async for chunk in stream_obj:
+                        chunk_text = extract_chunk_text(chunk)
+                        if chunk_text:
+                            if not emitted_any_chunk:
+                                print(f"[AI_STREAM] First chunk received from {model_name}!", flush=True)
+                            emitted_any_chunk = True
+                            full_accumulated_text += chunk_text
+                            if on_chunk:
+                                await on_chunk(chunk_text)
 
-                    try:
-                        candidate = chunk.candidates[0] if chunk.candidates else None
-                        grounding_meta = getattr(candidate, "grounding_metadata", None)
-                        if grounding_meta:
-                            chunks = getattr(grounding_meta, "grounding_chunks", []) or []
-                            for ch in chunks:
-                                web = getattr(ch, "web", None)
-                                if web:
-                                    uri = getattr(web, "uri", None)
-                                    title = getattr(web, "title", None) or uri
-                                    if uri:
-                                        grounding_citations.append(f"• [{title}]({uri})")
-                    except Exception:
-                        pass
+                        try:
+                            candidate = chunk.candidates[0] if chunk.candidates else None
+                            grounding_meta = getattr(candidate, "grounding_metadata", None)
+                            if grounding_meta:
+                                chunks = getattr(grounding_meta, "grounding_chunks", []) or []
+                                for ch in chunks:
+                                    web = getattr(ch, "web", None)
+                                    if web:
+                                        uri = getattr(web, "uri", None)
+                                        title = getattr(web, "title", None) or uri
+                                        if uri:
+                                            grounding_citations.append(f"• [{title}]({uri})")
+                        except Exception:
+                            pass
+
+                await asyncio.wait_for(_consume_model_stream(), timeout=22.0)
 
                 if full_accumulated_text:
                     _LAST_WORKING_GEMINI_MODEL = model_name
+                    print(f"[AI_STREAM] {model_name} succeeded ({len(full_accumulated_text)} chars)!", flush=True)
                     if grounding_citations and "Sources" not in full_accumulated_text:
                         unique_sources = list(dict.fromkeys(grounding_citations))[:5]
                         source_block = "\n\n**🌐 Sources & Web References:**\n" + "\n".join(unique_sources)
@@ -1763,15 +1772,15 @@ async def generate_ai_text_stream(
                             await on_chunk(source_block)
 
                     return full_accumulated_text
+                else:
+                    print(f"[AI_STREAM] {model_name} returned empty text.", flush=True)
 
             except Exception as stream_err:
                 if emitted_any_chunk and full_accumulated_text:
+                    print(f"[AI_STREAM] {model_name} interrupted mid-stream ({len(full_accumulated_text)} chars kept): {stream_err}", flush=True)
                     return full_accumulated_text
                 err_s = str(stream_err)
-                try:
-                    print(f"[AI_STREAM] Model {model_name} (search={use_search}) error: {err_s}", flush=True)
-                except Exception:
-                    pass
+                print(f"[AI_STREAM] Model {model_name} (search={use_search}) error: {type(stream_err).__name__}: {err_s}", flush=True)
                 if "404" in err_s or "NOT_FOUND" in err_s:
                     _UNAVAILABLE_GEMINI_MODELS.add(model_name)
                     break

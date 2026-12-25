@@ -1516,8 +1516,10 @@ async def websocket_endpoint(websocket: WebSocket):
                                         db=reply_db
                                     )
                                 else:
+                                    print(f"[BOT_HANDLER] Calling process_user_message_to_bot_stream (model={req_ai_model}, mode={req_ai_mode})", flush=True)
                                     reply_text = await process_user_message_to_bot_stream(u_id, prompt_text, req_ai_mode, reply_db, on_chunk=on_stream_chunk, ai_model=req_ai_model, vault_context=req_vault_context)
                             except Exception as stream_call_err:
+                                print(f"[BOT_HANDLER] Streaming exception: {type(stream_call_err).__name__}: {stream_call_err}", flush=True)
                                 logger.exception("Streaming call exception: %s", stream_call_err)
                                 if accumulated_streamed_chunks:
                                     reply_text = "".join(accumulated_streamed_chunks)
