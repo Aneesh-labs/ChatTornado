@@ -303,12 +303,12 @@ export async function generateArcadeEmblem({ gameId = "afterspace", achievement 
   return { available: false, dataUrl: null, model: "svg-local" };
 }
 
-export async function requestLiveVoiceToken(gameId = "subwaysurfers", extendedThinking = false) {
+export async function requestLiveVoiceToken(gameId = "subwaysurfers", extendedThinking = false, duplex = false) {
   try {
     const token = sessionStorage.getItem("token");
     if (!token) return { available: false, reason: "Sign in required for Live API token" };
     const res = await API.post(
-      `/api/ai/live-token?game_id=${encodeURIComponent(gameId)}&extended_thinking=${extendedThinking}&token=${encodeURIComponent(token)}`
+      `/api/ai/live-token?game_id=${encodeURIComponent(gameId)}&extended_thinking=${extendedThinking}&duplex=${duplex}&token=${encodeURIComponent(token)}`
     );
     return res.data || { available: false };
   } catch (_) {
@@ -379,11 +379,11 @@ export class ArcadeLiveClient {
     try {
       this.onStatus?.("connecting");
       const { GoogleGenAI } = await import("@google/genai");
-      const ai = new GoogleGenAI({ apiKey: tokenRes.token, apiVersion: "v1alpha" });
+      const ai = new GoogleGenAI({ apiKey: tokenRes.token, apiVersion: "v1beta" });
       this.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
       this.nextPlayTime = this.audioCtx.currentTime;
 
-      const model = tokenRes.model || "gemini-3.8-live";
+      const model = tokenRes.model || "gemini-live-1";
       this.session = await ai.live.connect({
         model,
         config: { responseModalities: ["AUDIO"] },

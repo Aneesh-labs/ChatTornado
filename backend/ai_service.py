@@ -149,6 +149,11 @@ _LAST_WORKING_GEMINI_MODEL: Optional[str] = None
 _UNAVAILABLE_GEMINI_MODELS: set = set()
 
 
+def get_gemini_api_key() -> str:
+    """Returns configured Gemini API key from GEMINI_API_KEY or GOOGLE_API_KEY."""
+    return (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+
+
 def normalize_gemini_model(model_name: Optional[str]) -> str:
     """Maps requested model slugs to active upstream Gemini API models, routing legacy/default requests to Gemini 4 Hydrogen."""
     if not model_name or not isinstance(model_name, str):
@@ -816,12 +821,12 @@ async def generate_ai_text(
                 preferred_model
             )
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = get_gemini_api_key()
     if not api_key:
-        print("[AI_SERVICE] No GEMINI_API_KEY set - using smart offline engine", flush=True)
+        print("[AI_SERVICE] No GEMINI_API_KEY/GOOGLE_API_KEY set - using smart offline engine", flush=True)
         return (
             generate_offline_smart_reply(clean_prompt, preferred_model)
-            + "\n\n_(Offline Mode — configure `GEMINI_API_KEY` for live Gemini 4 Hydrogen responses.)_"
+            + "\n\n_(Offline Mode — add `GEMINI_API_KEY` to `backend/.env` or your host environment for live Gemini 4 Hydrogen responses.)_"
         )
 
     clean_prompt = prompt.strip()
@@ -1038,7 +1043,8 @@ async def generate_ai_text(
         ]
 
         for model_name in models_to_try:
-            for use_search in [True, False]:
+            rest_tool_options = [True, False] if (search_needed and not search_quota_failed) else [False]
+            for use_search in rest_tool_options:
                 try:
                     print(f"[AI_SERVICE] Trying REST API with {model_name} (search={use_search})...", flush=True)
                     rest_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"

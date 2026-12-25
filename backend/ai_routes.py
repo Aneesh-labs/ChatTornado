@@ -221,6 +221,28 @@ async def ai_chat_direct(
     }
 
 
+@router.get("/status")
+def get_ai_engine_status():
+    """Returns active Gemini model lineup, Live API v1beta capabilities, and provider readiness (no secrets)."""
+    from ai_service import PRIMARY_GEMINI_MODEL, RECOMMENDED_GEMINI_MODELS
+    return {
+        "status": "ok",
+        "primary_model": PRIMARY_GEMINI_MODEL,
+        "fallback_chain": RECOMMENDED_GEMINI_MODELS,
+        "live_api": {
+            "api_version": "v1beta",
+            "default_model": "gemini-live-1",
+            "duplex_model": "gemini-live-duplex-1",
+            "default_voice": "Fola",
+        },
+        "embedding_model": "gemini-embedding-2",
+        "providers": {
+            "gemini_configured": bool((os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()),
+            "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY", "").strip()),
+        },
+    }
+
+
 @router.get("/models/openrouter")
 async def get_openrouter_models(refresh: bool = False):
     """

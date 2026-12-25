@@ -26,8 +26,11 @@ class GeminiProvider(BaseAIProvider):
         super().__init__("google_gemini")
         self._cached_models: Optional[List[Dict[str, Any]]] = None
 
+    def _get_api_key(self) -> str:
+        return (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+
     def is_available(self) -> bool:
-        return bool(os.getenv("GEMINI_API_KEY", "").strip())
+        return bool(self._get_api_key())
 
     def get_capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(
@@ -133,10 +136,10 @@ class GeminiProvider(BaseAIProvider):
         return ""
 
     async def generate_text(self, request: AIRequest) -> AIResponse:
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        api_key = self._get_api_key()
         if not api_key:
             return AIResponse(
-                text="⚡ Google Gemini API key is not configured.",
+                text="⚡ Google Gemini API key is not configured. Add GEMINI_API_KEY to backend/.env or your host environment.",
                 model_used="none",
                 provider=self.name,
                 success=False,
@@ -202,9 +205,9 @@ class GeminiProvider(BaseAIProvider):
         request: AIRequest,
         on_chunk: Optional[Callable[[str], Any]] = None
     ) -> AIResponse:
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        api_key = self._get_api_key()
         if not api_key:
-            msg = "⚡ Google Gemini API key is not configured."
+            msg = "⚡ Google Gemini API key is not configured. Add GEMINI_API_KEY to backend/.env or your host environment."
             if on_chunk:
                 await on_chunk(msg)
             return AIResponse(text=msg, model_used="none", provider=self.name, success=False)

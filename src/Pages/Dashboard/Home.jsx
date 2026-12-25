@@ -119,30 +119,31 @@ export default function Home() {
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                    className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/12 bg-gradient-to-br from-[#0c101a]/95 via-[#0e1424]/90 to-[#12192e]/90 p-4 sm:p-6 md:p-9 shadow-[0_28px_90px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
+                    className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-sky-400/20 bg-gradient-to-br from-[#0b1224]/95 via-[#101630]/92 to-[#191334]/92 p-5 sm:p-6 md:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl"
                 >
-                    <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-purple-500/15 blur-3xl" />
+                    <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-sky-500/20 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-16 left-1/3 h-72 w-72 rounded-full bg-fuchsia-500/18 blur-3xl" />
+                    <div className="pointer-events-none absolute top-1/2 -left-16 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
 
-                    <div className="relative grid gap-8 md:grid-cols-[1.25fr_0.75fr]">
+                    <div className="relative grid gap-6 md:grid-cols-[1.25fr_0.75fr] items-center">
                         <div className="max-w-3xl">
-                            <div className="mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3.5 py-1.5 text-xs font-black tracking-wider uppercase text-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.2)]">
+                            <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-sky-400/35 bg-gradient-to-r from-sky-500/15 to-indigo-500/15 px-3.5 py-1.5 text-xs font-black tracking-wider uppercase text-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.22)]">
                                 <Radio className="h-4 w-4 animate-pulse text-sky-400" />
                                 <span>VORTEX AI Command Deck</span>
                             </div>
-                            <h1 className="text-[clamp(32px,4.5vw,56px)] font-black leading-[1.02] tracking-tight">
+                            <h1 className="text-[clamp(30px,4vw,48px)] font-black leading-[1.04] tracking-tight">
                                 {greeting},{" "}
-                                <span className="bg-gradient-to-r from-sky-300 via-indigo-200 to-amber-200 bg-clip-text text-transparent">
+                                <span className="bg-gradient-to-r from-sky-300 via-violet-200 to-amber-200 bg-clip-text text-transparent">
                                     {snapshot.username}
                                 </span>
                                 .
                             </h1>
-                            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/70">
+                            <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-white/75">
                                 Your multi-AI ecosystem, zero-knowledge memory vault, and private real-time communication channels are primed and synchronized.
                             </p>
 
                             {/* Quick Launch Buttons */}
-                            <div className="mt-7 flex flex-wrap items-center gap-3">
+                            <div className="mt-5 flex flex-wrap items-center gap-2.5">
                                 <button
                                     type="button"
                                     onClick={() => navigate("/messages")}
@@ -190,22 +191,22 @@ export default function Home() {
                         </div>
 
                         {/* Telemetry Status Right Panel */}
-                        <div className="grid content-end gap-2.5">
+                        <div className="grid content-center gap-2.5">
                             {[
-                                { title: "VORTEX Neural Engine", status: "Online", sub: "Gemini 2.5 Multi-Model", color: "bg-sky-400" },
-                                { title: "Zero-Knowledge Vault", status: "Protected", sub: "Client-side Argon2id + AES", color: "bg-emerald-400" },
-                                { title: "P2P WebRTC Layer", status: "Ready", sub: "Encrypted Direct Media", color: "bg-indigo-400" },
+                                { title: "VORTEX Neural Engine", status: "Online", sub: "Gemini 4 Hydrogen • Live 1", color: "bg-sky-400", border: "border-sky-400/20 hover:border-sky-400/40" },
+                                { title: "Zero-Knowledge Vault", status: "Protected", sub: "Client-side Argon2id + AES", color: "bg-emerald-400", border: "border-emerald-400/20 hover:border-emerald-400/40" },
+                                { title: "P2P WebRTC Layer", status: "Ready", sub: "Encrypted Direct Media", color: "bg-violet-400", border: "border-violet-400/20 hover:border-violet-400/40" },
                             ].map((item) => (
                                 <div
                                     key={item.title}
-                                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 p-3.5 shadow-inner backdrop-blur-md"
+                                    className={`flex items-center justify-between rounded-2xl border ${item.border} bg-black/30 p-3.5 shadow-inner backdrop-blur-md transition-colors`}
                                 >
                                     <div>
-                                        <p className="text-xs font-bold text-white/90">{item.title}</p>
-                                        <p className="text-[11px] text-white/50">{item.sub}</p>
+                                        <p className="text-xs font-bold text-white/95">{item.title}</p>
+                                        <p className="text-[11px] text-white/55">{item.sub}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-[11px] font-bold text-white/80">{item.status}</span>
+                                        <span className="text-[11px] font-bold text-white/85">{item.status}</span>
                                         <span className={`h-2.5 w-2.5 rounded-full ${item.color} shadow-[0_0_12px_currentColor]`} />
                                     </div>
                                 </div>
@@ -222,21 +223,21 @@ export default function Home() {
                             initial={{ opacity: 0, y: 14 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.42, delay: index * 0.05 }}
-                            className={`relative overflow-hidden rounded-2xl border ${ring} p-5.5 shadow-[0_18px_60px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all hover:border-white/20`}
+                            className={`relative overflow-hidden rounded-2xl border ${ring} p-4.5 sm:p-5 shadow-[0_18px_60px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all hover:border-white/25 hover:-translate-y-0.5`}
                         >
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.08] shadow-inner">
                                         <Icon className={`h-5 w-5 ${tint}`} />
                                     </div>
-                                    <span className="text-[10px] font-black uppercase tracking-wider rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-white/60">
+                                    <span className="text-[10px] font-black uppercase tracking-wider rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-white/70">
                                         {badge}
                                     </span>
                                 </div>
                                 <ArrowUpRight className="h-4 w-4 text-white/30" />
                             </div>
-                            <p className="mt-5 text-4xl font-black tracking-tight text-white/95">{value}</p>
-                            <p className="mt-1.5 text-xs font-bold uppercase tracking-[0.16em] text-white/45">{label}</p>
+                            <p className="mt-3 text-3xl sm:text-4xl font-black tracking-tight text-white/95">{value}</p>
+                            <p className="mt-1 text-xs font-bold uppercase tracking-[0.16em] text-white/50">{label}</p>
                         </motion.div>
                     ))}
                 </section>
@@ -291,14 +292,14 @@ export default function Home() {
 
                         <div className="mt-5 grid gap-3 sm:grid-cols-3">
                             {[
-                                { title: "Model Router", value: "Smart Hybrid", desc: "Fast & Deep Routing" },
-                                { title: "Vault Privacy", value: "Zero-Knowledge", desc: "Argon2id + AES-256" },
-                                { title: "Realtime Sync", value: "Auto-Heal 15s", desc: "Zero Idle Drops" },
+                                { title: "Model Router", value: "Hydrogen + Helium", desc: "Auto Fallback Chain", accent: "border-sky-400/20 bg-sky-500/[0.06]" },
+                                { title: "Vault Privacy", value: "Zero-Knowledge", desc: "Argon2id + AES-256", accent: "border-emerald-400/20 bg-emerald-500/[0.06]" },
+                                { title: "Live Voice", value: "Gemini Live 1", desc: "v1beta WebRTC + Duplex", accent: "border-violet-400/20 bg-violet-500/[0.06]" },
                             ].map((item) => (
-                                <div key={item.title} className="rounded-xl border border-white/8 bg-white/[0.035] p-4 transition-all hover:bg-white/[0.05]">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">{item.title}</p>
-                                    <p className="mt-2 text-base font-black text-white/90">{item.value}</p>
-                                    <p className="mt-1 text-[11px] text-white/50">{item.desc}</p>
+                                <div key={item.title} className={`rounded-xl border ${item.accent} p-4 transition-all hover:border-white/25 hover:-translate-y-0.5`}>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50">{item.title}</p>
+                                    <p className="mt-2 text-base font-black text-white/95">{item.value}</p>
+                                    <p className="mt-1 text-[11px] text-white/60">{item.desc}</p>
                                 </div>
                             ))}
                         </div>
