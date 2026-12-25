@@ -13,10 +13,11 @@ logger = logging.getLogger("chat_tornado.vortex.providers.gemini")
 
 DEFAULT_GEMINI_MODELS = [
     "gemini-4-hydrogen",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
     "gemini-3.5-flash-lite",
-    "gemini-3.1-pro-preview",
+    "gemini-3.1-flash-lite",
 ]
 
 
@@ -57,43 +58,53 @@ class GeminiProvider(BaseAIProvider):
                 "pricing": {"is_free": True}
             },
             {
-                "id": "gemini-3.8-flash",
-                "name": "Gemini 3.8 Flash",
+                "id": "gemini-helium",
+                "name": "Gemini Helium",
                 "provider": "Google",
-                "tag": "Ultra-Fast & Grounded",
-                "badge": "Fast",
-                "description": "Google's high-speed multimodal reasoning model with real-time response generation.",
-                "context_length": 1000000,
+                "tag": "Fast • Token-Efficient Default",
+                "badge": "Balanced",
+                "description": "Google's fast, token-efficient model for everyday chat, coding, and agentic workflows with 1M context.",
+                "context_length": 1048576,
                 "pricing": {"is_free": True}
             },
             {
-                "id": "gemini-3.6-flash",
-                "name": "Gemini 3.6 Flash",
+                "id": "gemini-4-neon",
+                "name": "Gemini 4 Neon",
                 "provider": "Google",
-                "tag": "Smart & Balanced",
-                "badge": "Popular",
-                "description": "Google's balanced multimodal model with fast reasoning and deep conversational depth.",
-                "context_length": 1000000,
+                "tag": "Frontier Speed & Intelligence",
+                "badge": "Frontier",
+                "description": "Frontier-level intelligence with fast end-to-end task completion and 1M context.",
+                "context_length": 1048576,
+                "pricing": {"is_free": True}
+            },
+            {
+                "id": "gemini-4-carbon",
+                "name": "Gemini 4 Carbon",
+                "provider": "Google",
+                "tag": "Deepest Reasoning & Coding",
+                "badge": "Deep Reasoning",
+                "description": "Google's strongest reasoning model for complex engineering, proofs, and architecture reviews.",
+                "context_length": 1048576,
                 "pricing": {"is_free": True}
             },
             {
                 "id": "gemini-3.5-flash-lite",
                 "name": "Gemini 3.5 Flash Lite",
                 "provider": "Google",
-                "tag": "Instant Token Streaming",
-                "badge": "Lowest Latency",
-                "description": "Optimized for lightning-fast token generation and zero-lag dialogue.",
-                "context_length": 1000000,
+                "tag": "High-Throughput Fallback",
+                "badge": "Fast Fallback",
+                "description": "Ultra-fast, low-cost model optimized for instant replies and zero-lag fallbacks.",
+                "context_length": 1048576,
                 "pricing": {"is_free": True}
             },
             {
-                "id": "gemini-3.1-pro-preview",
-                "name": "Gemini 3.1 Pro",
+                "id": "gemini-3.1-flash-lite",
+                "name": "Gemini 3.1 Flash Lite",
                 "provider": "Google",
-                "tag": "Deep Reasoning & Architecture",
-                "badge": "Deep Reasoning",
-                "description": "Google's most capable reasoning engine for intricate programming and complex mathematics.",
-                "context_length": 2000000,
+                "tag": "Lightweight Instant Tier",
+                "badge": "Ultra-Light",
+                "description": "Cost-efficient, high-frequency fallback tier ensuring uninterrupted replies.",
+                "context_length": 1000000,
                 "pricing": {"is_free": True}
             }
         ]

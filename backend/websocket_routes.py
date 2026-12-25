@@ -1804,16 +1804,23 @@ async def ai_live_websocket(websocket: WebSocket, user_id: int):
         await websocket.close(code=1008, reason="No Gemini API Key")
         return
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
     config = types.LiveConnectConfig(
         response_modalities=[types.Modality.AUDIO],
+        input_audio_transcription=types.AudioTranscriptionConfig(),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+        speech_config=types.SpeechConfig(
+            voice_config=types.VoiceConfig(
+                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Fola")
+            )
+        ),
         system_instruction=types.Content(
             parts=[types.Part.from_text(text="You are VORTEX-9, in a live voice call. Keep answers short.")]
-        )
+        ),
     )
 
     try:
-        async with client.aio.live.connect(model="gemini-3.8-live", config=config) as session:
+        async with client.aio.live.connect(model="gemini-live-1", config=config) as session:
             
             async def receive_from_frontend():
                 try:
@@ -1838,19 +1845,29 @@ async def ai_live_websocket(websocket: WebSocket, user_id: int):
                     pass
 
             async def receive_from_gemini():
+                saw_nonzero_audio = False
                 try:
-                    async for response in session.receive():
-                        content = response.server_content
-                        if not content:
-                            continue
-                        if getattr(content, "interrupted", False):
-                            await websocket.send_json({"type": "interrupted"})
-                        if content.model_turn:
-                            for part in content.model_turn.parts:
-                                if part.inline_data:
-                                    await websocket.send_bytes(part.inline_data.data)
-                                elif getattr(part, "text", None):
-                                    await websocket.send_json({"type": "text", "text": part.text})
+                    while True:
+                        async for response in session.receive():
+                            content = response.server_content
+                            if not content:
+                                continue
+                            if getattr(content, "interrupted", False):
+                                await websocket.send_json({"type": "interrupted"})
+                            if getattr(content, "input_transcription", None) and content.input_transcription.text:
+                                await websocket.send_json({"type": "input_transcript", "text": content.input_transcription.text})
+                            if getattr(content, "output_transcription", None) and content.output_transcription.text:
+                                await websocket.send_json({"type": "output_transcript", "text": content.output_transcription.text})
+                            if content.model_turn:
+                                for part in content.model_turn.parts:
+                                    if part.inline_data and part.inline_data.data:
+                                        chunk = part.inline_data.data
+                                        if not saw_nonzero_audio and len(chunk) <= 4 and all(b == 0 for b in chunk):
+                                            continue
+                                        saw_nonzero_audio = True
+                                        await websocket.send_bytes(chunk)
+                                    elif getattr(part, "text", None):
+                                        await websocket.send_json({"type": "text", "text": part.text})
                 except Exception:
                     pass
 

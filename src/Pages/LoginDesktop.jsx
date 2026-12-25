@@ -56,7 +56,7 @@
 
 ===========================================
 */
-{ console.log("LoginDesktop loaded!") }
+// LoginDesktop (Variant 1: Terminal Grid)
 import R, {
     useState as uS,
     useEffect as uE,
@@ -545,10 +545,11 @@ export default function X() {
                         className={`w-full max-w-md relative ${ie ? 'animate-[shake_0.4s_ease-in-out]' : ''}`}
                     >
                         <div className={`absolute -inset-1 rounded-[2.5rem] bg-gradient-to-br from-${t.i === 'V' ? 'indigo' : t.i === 'N' ? 'emerald' : t.i === 'H' ? 'green' : t.i === 'U' ? 'fuchsia' : 'orange'}-500/40 to-transparent opacity-80 transition-all duration-1000`} />
-                        <div className="relative bg-slate-900/95 border border-slate-700 shadow-2xl rounded-[2rem] p-8 overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent pointer-events-none transform translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-                            <div className="text-center mb-10">
-                                <h2 className="text-2xl font-bold text-white mb-2">Initialize Link</h2>
+                        <div className="relative bg-[#0e0e12]/95 border border-white/[0.1] shadow-2xl rounded-[1.5rem] p-8 overflow-hidden backdrop-blur-xl">
+                            <div className="text-center mb-8">
+                                <h2 className="text-2xl font-semibold tracking-tight text-zinc-100 mb-2">
+                                    {m === 'signup' ? 'Create your account' : 'Sign in to ChatTornado'}
+                                </h2>
                                 <div className="h-6 flex items-center justify-center" aria-live="polite">
                                     <p className={`text-sm font-medium transition-all duration-300 ${st === _0xd ? 'text-emerald-400' :
                                         st === _0xe || st === _0x10 ? 'text-red-400' :
@@ -654,8 +655,7 @@ export default function X() {
                                             </>
                                         ) : (
                                             <>
-                                                <span>{e === _0x16 ? _0x11 : "Establish Link"}</span>
-                                                <span>{e === _0x16 ? _0x11 : m === 'signup' ? "Establish Identity" : "Establish Link"}</span>
+                                                <span>{e === _0x16 ? _0x11 : m === 'signup' ? "Create account" : "Sign in"}</span>
                                                 <_Ar className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
                                             </>
                                         )}

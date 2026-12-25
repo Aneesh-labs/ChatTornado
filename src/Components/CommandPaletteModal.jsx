@@ -61,11 +61,11 @@ export default function CommandPaletteModal({
 
   const items = useMemo(() => {
     const pages = [
-      { id: "nav-home", group: "Navigate", title: "Home Command Deck", sub: "Overview, AI telemetry & quick launch", icon: Home, run: () => navigate("/home") },
-      { id: "nav-msg", group: "Navigate", title: "Messages & VORTEX AI", sub: "Encrypted chat & Gemini AI assistant", icon: MessageSquareText, run: () => navigate("/messages") },
-      { id: "nav-arcade", group: "Navigate", title: "Arcade Hub (53 Games)", sub: "v3.0 XP Ranks, Quests & Touch Pad", icon: Gamepad2, run: () => navigate("/arcade") },
-      { id: "nav-darkweb", group: "Navigate", title: "Dark Web P2P Mesh", sub: "Direct peer transfers & encrypted rooms", icon: Globe, run: () => navigate("/darkweb") },
-      { id: "nav-insights", group: "Navigate", title: "Insights & Telemetry", sub: "Activity analytics & charts", icon: BarChart3, run: () => navigate("/insights") },
+      { id: "nav-home", group: "Navigate", title: "Home Workspace", sub: "Live AI bar, status & arcade spotlight", icon: Home, run: () => navigate("/home") },
+      { id: "nav-msg", group: "Navigate", title: "Messages & Gemini AI", sub: "Encrypted chat & Gemini Live 1 voice", icon: MessageSquareText, run: () => navigate("/messages") },
+      { id: "nav-arcade", group: "Navigate", title: "Arcade (53 Games)", sub: "XP Ranks, daily quests & touch pad", icon: Gamepad2, run: () => navigate("/arcade") },
+      { id: "nav-darkweb", group: "Navigate", title: "Peer Mesh", sub: "Direct peer transfers & encrypted rooms", icon: Globe, run: () => navigate("/darkweb") },
+      { id: "nav-insights", group: "Navigate", title: "Insights", sub: "Activity analytics & charts", icon: BarChart3, run: () => navigate("/insights") },
       { id: "nav-profile", group: "Navigate", title: "Profile", sub: "Identity & account details", icon: UserRound, run: () => navigate("/profile") },
       { id: "nav-settings", group: "Navigate", title: "Settings", sub: "Security, preferences & vault", icon: Settings, run: () => navigate("/settings") },
       ...(isAdmin ? [{ id: "nav-admin", group: "Navigate", title: "Admin Dashboard", sub: "Root telemetry & moderation", icon: Shield, run: () => navigate("/admin") }] : []),

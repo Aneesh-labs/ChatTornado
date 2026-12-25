@@ -120,25 +120,29 @@ PRIMARY_GEMINI_MODEL = "gemini-4-hydrogen"
 
 RECOMMENDED_GEMINI_MODELS = [
     "gemini-4-hydrogen",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
     "gemini-3.5-flash-lite",
-    "gemini-3.1-pro-preview",
+    "gemini-3.1-flash-lite",
 ]
 
 ACTIVE_GEMINI_MODELS = {
     "gemini-4-hydrogen",
     "gemini-4-carbon",
-    "gemini-4-argon",
     "gemini-4-neon",
+    "gemini-helium",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-pro-preview",
     "gemini-3.1-flash-lite",
     "gemini-3-flash-preview",
-    "gemini-3.8-live",
-    "gemini-3.8-live-extended-thinking",
+    "gemini-live-1",
+    "gemini-live-duplex-1",
+    "gemini-4-live",
+    "gemini-4-live-translate",
+    "gemini-transcribe-live-1",
 }
 
 _LAST_WORKING_GEMINI_MODEL: Optional[str] = None
@@ -149,6 +153,39 @@ def normalize_gemini_model(model_name: Optional[str]) -> str:
     """Maps requested model slugs to active upstream Gemini API models, routing legacy/default requests to Gemini 4 Hydrogen."""
     if not model_name or not isinstance(model_name, str):
         return PRIMARY_GEMINI_MODEL
+
+
+def compute_semantic_embedding(
+    text: str,
+    output_dimensionality: int = 768,
+    is_query: bool = True,
+    title: str = "ChatTornado Note",
+) -> Optional[List[float]]:
+    """Computes a unit-normalized MRL vector using gemini-embedding-2 (task-in-text convention)."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    clean = (text or "").strip()
+    if not api_key or not clean:
+        return None
+    formatted = (
+        f"task: search result | query: {clean}"
+        if is_query
+        else f"title: {title} | text: {clean}"
+    )
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key)
+        response = client.models.embed_content(
+            model="gemini-embedding-2",
+            contents=formatted,
+            config=types.EmbedContentConfig(output_dimensionality=output_dimensionality),
+        )
+        embeddings = getattr(response, "embeddings", None) or []
+        if embeddings and getattr(embeddings[0], "values", None):
+            return list(embeddings[0].values)
+    except Exception as exc:
+        logger.warning("gemini-embedding-2 fallback skipped: %s", exc)
+    return None
     raw = model_name.strip()
     if not raw or "/" in raw:
         return raw  # Preserve OpenRouter provider/model slugs
@@ -160,11 +197,19 @@ def normalize_gemini_model(model_name: Optional[str]) -> str:
     if "carbon" in lower:
         return "gemini-4-carbon"
     if "argon" in lower:
-        return "gemini-4-argon"
+        return "gemini-helium"
     if "neon" in lower:
         return "gemini-4-neon"
     if "live" in lower:
-        return "gemini-3.8-live-extended-thinking" if "thinking" in lower else "gemini-3.8-live"
+        if "duplex" in lower:
+            return "gemini-live-duplex-1"
+        if "translate" in lower:
+            return "gemini-4-live-translate"
+        if "transcribe" in lower:
+            return "gemini-transcribe-live-1"
+        return "gemini-live-1"
+    if "helium" in lower:
+        return "gemini-helium"
     if "3.8" in lower:
         return "gemini-3.8-flash"
     if "3.6" in lower:
@@ -176,6 +221,39 @@ def normalize_gemini_model(model_name: Optional[str]) -> str:
     if "3.1" in lower and "lite" in lower:
         return "gemini-3.1-flash-lite"
     return PRIMARY_GEMINI_MODEL
+
+
+def compute_semantic_embedding(
+    text: str,
+    output_dimensionality: int = 768,
+    is_query: bool = True,
+    title: str = "ChatTornado Note",
+) -> Optional[List[float]]:
+    """Computes a unit-normalized MRL vector using gemini-embedding-2 (task-in-text convention)."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    clean = (text or "").strip()
+    if not api_key or not clean:
+        return None
+    formatted = (
+        f"task: search result | query: {clean}"
+        if is_query
+        else f"title: {title} | text: {clean}"
+    )
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key)
+        response = client.models.embed_content(
+            model="gemini-embedding-2",
+            contents=formatted,
+            config=types.EmbedContentConfig(output_dimensionality=output_dimensionality),
+        )
+        embeddings = getattr(response, "embeddings", None) or []
+        if embeddings and getattr(embeddings[0], "values", None):
+            return list(embeddings[0].values)
+    except Exception as exc:
+        logger.warning("gemini-embedding-2 fallback skipped: %s", exc)
+    return None
 
 
 def extract_chunk_text(chunk: Any) -> str:
@@ -538,7 +616,6 @@ async def fetch_openrouter_models(force_refresh: bool = False) -> List[Dict[str,
                     "deepseek/deepseek-chat",
                     "openai/gpt-4o",
                     "meta-llama/llama-3.3-70b-instruct",
-                    "google/gemini-2.5-flash",
                 ]
 
                 def sort_key(model: Dict[str, Any]) -> tuple:
@@ -2251,82 +2328,146 @@ def create_live_ephemeral_token(
     db: Session,
     game_id: str = "subwaysurfers",
     extended_thinking: bool = False,
+    duplex: bool = False,
 ) -> Dict[str, Any]:
-    """Mints a single-use Gemini 3.8 Live ephemeral auth token for low-latency client WebSocket voice."""
-    model_name = "gemini-3.8-live-extended-thinking" if extended_thinking else "gemini-3.8-live"
+    """Mints an ephemeral auth token for Gemini Live 1 / Duplex 1 on v1beta without exposing server API keys."""
+    model_name = "gemini-live-duplex-1" if duplex else "gemini-live-1"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return {"available": False, "reason": "GEMINI_API_KEY not configured", "model": model_name}
+        return {
+            "available": False,
+            "reason": "GEMINI_API_KEY not configured",
+            "model": model_name,
+            "api_version": "v1beta",
+        }
 
     persona = get_user_persona(user_id, db) or ""
     sys_text = (
         f"You are a crisp, engaging real-time voice co-pilot inside ChatTornado Arcade ({game_id}). "
         f"Give tactical callouts under 2 sentences matching player context: {persona[:300]}"
     )
+
+    interaction_tools = [
+        {
+            "type": "function",
+            "name": "set_temporal_state",
+            "description": "Shifts AFTERSPACE timeline between PAST, PRESENT, or FUTURE.",
+            "parameters": {
+                "type": "object",
+                "properties": {"state_id": {"type": "string"}},
+                "required": ["state_id"],
+            },
+        },
+        {
+            "type": "function",
+            "name": "set_waypoint_beacon",
+            "description": "Lights a 3D sky waypoint beacon in AFTERSPACE.",
+            "parameters": {
+                "type": "object",
+                "properties": {"target_id": {"type": "string"}, "label": {"type": "string"}},
+                "required": ["target_id"],
+            },
+        },
+        {
+            "type": "function",
+            "name": "launch_arcade_game",
+            "description": "Switches or launches a ChatTornado Arcade game.",
+            "parameters": {
+                "type": "object",
+                "properties": {"game_id": {"type": "string"}},
+                "required": ["game_id"],
+            },
+        },
+    ]
+
+    # Prefer Live Interactions API (v1beta) with interaction-scoped auth_tokens
     try:
         from google import genai
-        client = genai.Client(api_key=api_key, http_options={"api_version": "v1alpha"})
+        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+        # Live Interactions uses LOWERCASE thinking_level ("minimal" rejected on Duplex 1)
+        thinking_level = "medium" if (duplex or extended_thinking) else "low"
+        interaction = client.interactions.create(
+            model=model_name,
+            store=False,
+            system_instruction=sys_text,
+            tools=interaction_tools,
+            generation_config={
+                "thinking_level": thinking_level,
+                "speech_config": [{"voice": "Fola", "language": "en-US"}],
+            },
+            api_version="v1beta",
+        )
+        tok = client.interactions.auth_tokens.create(interaction.id, api_version="v1beta")
+        auth_token = getattr(tok, "auth_token", None) or getattr(tok, "token", None)
+        if auth_token:
+            return {
+                "available": True,
+                "mode": "live-interactions",
+                "interaction_id": interaction.id,
+                "token": auth_token,
+                "auth_token": auth_token,
+                "model": model_name,
+                "api_version": "v1beta",
+            }
+    except Exception as exc:
+        logger.warning("Live Interactions token minting fell back to BidiGenerateContent: %s", exc)
+
+    # Fallback: BidiGenerateContent constrained ephemeral token (gemini-live-1 only, NOT Duplex 1)
+    if duplex:
+        return {
+            "available": False,
+            "reason": "gemini-live-duplex-1 requires Live Interactions API (v1beta).",
+            "model": model_name,
+            "api_version": "v1beta",
+        }
+
+    try:
+        from google import genai
+        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
         live_config: Dict[str, Any] = {
             "response_modalities": ["AUDIO"],
             "input_audio_transcription": {},
             "output_audio_transcription": {},
+            "speech_config": {
+                "voice_config": {"prebuilt_voice_config": {"voice_name": "Fola"}}
+            },
             "system_instruction": {"parts": [{"text": sys_text}]},
             "tools": [
                 {
                     "function_declarations": [
                         {
-                            "name": "set_temporal_state",
-                            "description": "Shifts AFTERSPACE timeline between PAST, PRESENT, or FUTURE.",
+                            "name": t["name"],
+                            "description": t["description"],
                             "behavior": "NON_BLOCKING",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {"state_id": {"type": "string"}},
-                                "required": ["state_id"],
-                            },
-                        },
-                        {
-                            "name": "set_waypoint_beacon",
-                            "description": "Lights a 3D sky waypoint beacon in AFTERSPACE.",
-                            "behavior": "NON_BLOCKING",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {"target_id": {"type": "string"}, "label": {"type": "string"}},
-                                "required": ["target_id"],
-                            },
-                        },
-                        {
-                            "name": "launch_arcade_game",
-                            "description": "Switches or launches a ChatTornado Arcade game.",
-                            "behavior": "NON_BLOCKING",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {"game_id": {"type": "string"}},
-                                "required": ["game_id"],
-                            },
-                        },
+                            "parameters": t["parameters"],
+                        }
+                        for t in interaction_tools
                     ]
                 }
             ],
         }
         if extended_thinking:
-            live_config["thinking_config"] = {"thinking_level": "low"}
+            # BidiGenerateContent requires UPPERCASE thinking_level
+            live_config["thinking_config"] = {"thinking_level": "LOW"}
         token = client.auth_tokens.create(
             config={
                 "uses": 1,
                 "live_connect_constraints": {
-                    "model": model_name,
+                    "model": "gemini-live-1",
                     "config": live_config,
                 },
             }
         )
         return {
             "available": True,
+            "mode": "bidi",
             "token": getattr(token, "name", None),
-            "model": model_name,
+            "model": "gemini-live-1",
+            "api_version": "v1beta",
         }
     except Exception as exc:
         logger.warning("Gemini Live ephemeral token unavailable: %s", exc)
-        return {"available": False, "reason": str(exc), "model": model_name}
+        return {"available": False, "reason": str(exc), "model": model_name, "api_version": "v1beta"}
 
 
 async def ai_arcade_mission(

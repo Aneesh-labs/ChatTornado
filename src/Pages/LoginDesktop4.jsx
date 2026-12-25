@@ -58,7 +58,7 @@ No secret developer commands.
 No unlockable themes.
 =========================================== */
 
-{ console.log("LoginDesktop4 loaded!") }
+// LoginDesktop4 (Variant 4: Orbital Console)
 
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
@@ -782,15 +782,15 @@ export default function LoginDesktop() {
                                 </div>
                             </div>
 
-                            <p className="mb-8 text-[13px] leading-6 text-white/40">
-                                Enter your credentials to establish a secure neural link with the ChatTornado backbone.
+                            <p className="mb-8 text-[13px] leading-6 text-zinc-400">
+                                Sign in to access your encrypted messages, Gemini Live 1 voice sessions, and arcade.
                             </p>
 
                             {/* Email Field */}
                             <div className="mb-4">
                                 <label className="mb-1.5 flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">
                                     <Mail className="h-3 w-3" />
-                                    Identity / Email
+                                    Email address
                                 </label>
                                 <div
                                     className="relative overflow-hidden rounded-xl border bg-white/[0.03] transition-all duration-300"

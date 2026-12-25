@@ -923,18 +923,18 @@ const ChatHeader = React.memo(({
                         </AnimatePresence>
                     </div>
 
-                    {/* Shining Interactive Demo Button */}
+                    {/* Calm Tour & Demo Trigger */}
                     <button
                         type="button"
                         onClick={() => {
                             soundEngine.play("quantum_ping");
                             window.dispatchEvent(new CustomEvent("vortex_open_tour"));
                         }}
-                        title="Open Interactive Demo & Feature Guide"
-                        className="interactive-shimmer-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold text-white shadow-lg cursor-pointer"
+                        title="Open guided tour & demo"
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer"
                     >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-                        <span className="hidden md:inline">Demo</span>
+                        <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                        <span className="hidden md:inline">Tour</span>
                     </button>
 
                     {onReloadChat && (

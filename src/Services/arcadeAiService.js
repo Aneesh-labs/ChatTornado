@@ -303,12 +303,12 @@ export async function generateArcadeEmblem({ gameId = "afterspace", achievement 
   return { available: false, dataUrl: null, model: "svg-local" };
 }
 
-export async function requestLiveVoiceToken(gameId = "subwaysurfers", extendedThinking = false) {
+export async function requestLiveVoiceToken(gameId = "subwaysurfers", extendedThinking = false, duplex = false) {
   try {
     const token = sessionStorage.getItem("token");
     if (!token) return { available: false, reason: "Sign in required for Live API token" };
     const res = await API.post(
-      `/api/ai/live-token?game_id=${encodeURIComponent(gameId)}&extended_thinking=${extendedThinking}&token=${encodeURIComponent(token)}`
+      `/api/ai/live-token?game_id=${encodeURIComponent(gameId)}&extended_thinking=${extendedThinking}&duplex=${duplex}&token=${encodeURIComponent(token)}`
     );
     return res.data || { available: false };
   } catch (_) {
@@ -348,8 +348,9 @@ export async function speakCompanionLine(text, enabled = true, style = "calm yet
 }
 
 /**
- * Lightweight browser Gemini 3.8 Live WebSocket client using official @google/genai SDK
- * with ephemeral server tokens, 16kHz mic PCM uplink, 24kHz PCM playback, and Hybrid VAD.
+ * Browser Gemini Live 1 / Duplex 1 client using official @google/genai SDK (v1beta).
+ * Prefers Live Interactions API WebRTC + interaction-scoped auth_tokens when returned by the server,
+ * and falls back cleanly to BidiGenerateContent WebSocket for gemini-live-1.
  */
 export class ArcadeLiveClient {
   constructor({ onStatus, onInputTranscript, onOutputTranscript, onToolCall, onError } = {}) {
@@ -359,33 +360,114 @@ export class ArcadeLiveClient {
     this.onToolCall = onToolCall;
     this.onError = onError;
     this.session = null;
+    this.mode = "bidi";
+    this.model = "gemini-live-1";
     this.micStream = null;
     this.audioCtx = null;
+    this.audioElement = null;
     this.processor = null;
     this.nextPlayTime = 0;
     this.activeSources = new Set();
     this.connected = false;
+    this.sawNonZeroAudio = false;
   }
 
-  async connect({ gameId = "arcade", extendedThinking = false } = {}) {
+  async connect({ gameId = "arcade", extendedThinking = false, duplex = false } = {}) {
     this.disconnect();
     this.onStatus?.("minting-token");
-    const tokenRes = await requestLiveVoiceToken(gameId, extendedThinking);
+    const tokenRes = await requestLiveVoiceToken(gameId, extendedThinking, duplex);
     if (!tokenRes?.available || !tokenRes?.token) {
       this.onStatus?.("offline");
       return { ok: false, reason: tokenRes?.reason || "Ephemeral token unavailable" };
     }
 
+    this.model = tokenRes.model || (duplex ? "gemini-live-duplex-1" : "gemini-live-1");
+    this.mode = tokenRes.mode || "bidi";
+
     try {
       this.onStatus?.("connecting");
-      const { GoogleGenAI } = await import("@google/genai");
-      const ai = new GoogleGenAI({ apiKey: tokenRes.token, apiVersion: "v1alpha" });
+      const sdk = await import("@google/genai");
+      const { GoogleGenAI, InteractionWebRTCTransport } = sdk;
+      const ai = new GoogleGenAI({ apiKey: tokenRes.token, apiVersion: "v1beta" });
+
+      // Preferred surface: Live Interactions API (v1beta) WebRTC
+      if (this.mode === "live-interactions" && tokenRes.interaction_id && InteractionWebRTCTransport) {
+        const mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        this.micStream = mediaStream;
+        const audioElement = document.createElement("audio");
+        audioElement.autoplay = true;
+        audioElement.playsInline = true;
+        this.audioElement = audioElement;
+
+        const transport = new InteractionWebRTCTransport({ mediaStream, audioElement });
+        this.session = await ai.interactions.connect(
+          tokenRes.interaction_id,
+          { transport, api_version: "v1beta" },
+          { timeout_ms: 30_000 }
+        );
+        this.connected = true;
+        this.onStatus?.("connected");
+
+        (async () => {
+          try {
+            for await (const event of this.session.receive()) {
+              if (!this.connected) break;
+              if (event.event_type === "interaction.requires_reconnection") {
+                this.session.detach?.();
+                this.onStatus?.("reconnecting");
+                this.session = await ai.interactions.connect(
+                  tokenRes.interaction_id,
+                  { transport, api_version: "v1beta" },
+                  { timeout_ms: 30_000 }
+                );
+                this.onStatus?.("connected");
+                continue;
+              }
+              if (event.event_type === "output.transcript.delta" || event.event_type === "output.transcript.stop") {
+                if (event.text) {
+                  if (event.source === "user") {
+                    this.onInputTranscript?.(event.text, event.transcript_id);
+                  } else {
+                    this.onOutputTranscript?.(event.text, event.transcript_id);
+                  }
+                }
+              }
+              if (event.event_type === "output.interrupted") {
+                this.clearPlaybackQueue();
+              }
+              if (event.event_type === "function_call" && this.onToolCall) {
+                const outcome = this.onToolCall(event.name, event.arguments || {});
+                try {
+                  await this.session.send({
+                    event_type: "function_result",
+                    call_id: event.call_id,
+                    name: event.name,
+                    is_error: false,
+                    result: outcome || "executed",
+                  });
+                } catch (_) {}
+              }
+              if (event.event_type === "error") {
+                this.onError?.(event.error?.message || event.error?.code || "Live interaction error");
+              }
+            }
+          } catch (err) {
+            if (this.connected) this.onError?.(err?.message || "Live stream closed");
+          }
+        })();
+
+        return { ok: true, model: this.model, mode: this.mode };
+      }
+
+      // Fallback surface: BidiGenerateContent WebSocket (gemini-live-1 only)
       this.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
       this.nextPlayTime = this.audioCtx.currentTime;
+      this.sawNonZeroAudio = false;
 
-      const model = tokenRes.model || "gemini-3.8-live";
       this.session = await ai.live.connect({
-        model,
+        model: this.model,
         config: { responseModalities: ["AUDIO"] },
         callbacks: {
           onopen: () => {
@@ -434,7 +516,7 @@ export class ArcadeLiveClient {
           },
         },
       });
-      return { ok: true, model };
+      return { ok: true, model: this.model, mode: this.mode };
     } catch (err) {
       this.onStatus?.("error");
       this.onError?.(err?.message || "Live connect failed");
@@ -442,14 +524,28 @@ export class ArcadeLiveClient {
     }
   }
 
-  sendTextTelemetry(text) {
+  sendTextTelemetry(text, { immediate = false } = {}) {
     if (!this.session || !this.connected || !text) return false;
+    if (this.mode === "live-interactions") {
+      // Mid-session discrete input turns are supported on gemini-live-1 (not Duplex 1)
+      if (this.model === "gemini-live-duplex-1") return false;
+      this.session.send({
+        event_type: "input",
+        content: [{ type: "text", text }],
+        mode: immediate ? "immediate" : "queue",
+      });
+      return true;
+    }
     this.session.sendRealtimeInput({ text });
     return true;
   }
 
   async startMicrophone() {
     if (!this.session || !this.connected || !navigator.mediaDevices?.getUserMedia) return false;
+    if (this.mode === "live-interactions") {
+      this.session.transport?.setAudioEnabled?.(true);
+      return true;
+    }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
     this.micStream = stream;
     const micCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
@@ -477,6 +573,10 @@ export class ArcadeLiveClient {
   }
 
   stopMicrophone() {
+    if (this.mode === "live-interactions") {
+      this.session?.transport?.setAudioEnabled?.(false);
+      return;
+    }
     if (this.session && this.connected) {
       try {
         this.session.sendRealtimeInput({ audioStreamEnd: true });
@@ -495,6 +595,11 @@ export class ArcadeLiveClient {
     const buf = new ArrayBuffer(raw.length);
     const view = new Uint8Array(buf);
     for (let i = 0; i < raw.length; i += 1) view[i] = raw.charCodeAt(i);
+    // Filter tiny leading zero-byte PCM chunks (<= 4 bytes) before playback
+    if (!this.sawNonZeroAudio && view.length <= 4 && view.every((b) => b === 0)) {
+      return;
+    }
+    this.sawNonZeroAudio = true;
     const int16 = new Int16Array(buf);
     const audioBuf = this.audioCtx.createBuffer(1, int16.length, 24000);
     const ch = audioBuf.getChannelData(0);
@@ -521,7 +626,17 @@ export class ArcadeLiveClient {
     this.connected = false;
     this.stopMicrophone();
     this.clearPlaybackQueue();
-    try { this.session?.close?.(); } catch (_) {}
+    if (this.mode === "live-interactions") {
+      try { this.session?.complete?.(); } catch (_) {}
+      this.micStream?.getTracks?.().forEach((t) => t.stop());
+      this.micStream = null;
+      if (this.audioElement) {
+        this.audioElement.srcObject = null;
+        this.audioElement = null;
+      }
+    } else {
+      try { this.session?.close?.(); } catch (_) {}
+    }
     this.session = null;
     try { this.audioCtx?.close?.(); } catch (_) {}
     this.audioCtx = null;

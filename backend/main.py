@@ -11,7 +11,7 @@ load_dotenv()
 from pathlib import Path
 from message_routes import router as message_router
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -71,13 +71,20 @@ from fastapi.responses import JSONResponse
 from auth import decode_token
 
 @app.exception_handler(Exception)
-async def global_exception_handler(request, exc):
+async def global_exception_handler(request: Request, exc: Exception):
     print(f"[UNHANDLED SERVER ERROR] {request.method} {request.url.path}: {exc}")
     import traceback
     traceback.print_exc()
+    debug_mode = os.getenv("DEBUG", "false").lower() == "true"
+    detail = f"Internal Server Error: {str(exc)}" if debug_mode else "Internal Server Error"
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal Server Error: {str(exc)}"}
+        content={"detail": detail},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "*",
+            "Access-Control-Allow-Methods": "*",
+        },
     )
 
 # ============================================================================
@@ -93,21 +100,20 @@ app.add_middleware(
 )
 
 # ============================================================================
-# Request Logger Middleware
+# Security Headers & Request Logger Middleware
 # ============================================================================
 
-@app.exception_handler(Exception)
-async def global_cors_exception_handler(request: Request, exc: Exception):
-    import traceback
-    traceback.print_exc()
-    return JSONResponse(
-        status_code=500,
-        content={"detail": f"Internal Server Error: {str(exc)}"},
-        headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*"}
-    )
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
+    return response
 
 @app.middleware("http")
-async def log_requests_middleware(request, call_next):
+async def log_requests_middleware(request: Request, call_next):
     origin = request.headers.get("origin", "no-origin")
     method = request.method
     path = request.url.path
@@ -124,7 +130,7 @@ async def log_requests_middleware(request, call_next):
 @app.middleware("http")
 async def email_verification_middleware(request, call_next):
     allowed_paths = [
-        "/", "/login", "/signup", "/refresh", "/verify",
+        "/", "/health", "/login", "/signup", "/refresh", "/verify",
         "/verify-email", "/resend-verification", "/docs", "/openapi.json"
     ]
     path = request.url.path
@@ -207,6 +213,17 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 def root():
     return {
         "message": "Chat Tornado JWT Backend Online 🌪️"
+    }
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "version": app.version,
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY", "").strip()),
+        "live_api_version": "v1beta",
+        "default_live_model": "gemini-live-1",
     }
 
 from ai_routes import ai_chat_direct, AIChatRequest, get_current_user_id
