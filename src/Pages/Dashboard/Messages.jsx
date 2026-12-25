@@ -395,54 +395,14 @@ const Messages = () => {
                 avatar_url: "https://api.dicebear.com/7.x/bottts/svg?seed=VORTEX9&backgroundColor=080b1e",
                 status: "online",
                 is_bot: true,
-                custom_status: "Gemini Live 1 Online"
+                custom_status: "Autonomous Core Online"
             };
             setSelectedUser(bot);
-            setCallNotice("Gemini AI selected.");
+            setCallNotice("🤖 VORTEX-9 Neural AI selected for live demonstration.");
         };
         window.addEventListener("vortex_select_bot", handleSelectBot);
         return () => window.removeEventListener("vortex_select_bot", handleSelectBot);
     }, [users, activeUsers]);
-
-    // Persist a lightweight recent chats list for the Home workspace bento grid
-    useEffect(() => {
-        if (!Array.isArray(activeUsers) || activeUsers.length === 0) return;
-        try {
-            const snapshot = activeUsers.slice(0, 6).map((u) => ({
-                id: u.id,
-                username: u.username || "Member",
-                last_message: u.last_message || u.custom_status || "",
-                is_bot: Boolean(u.is_bot || u.username === "VORTEX-9"),
-                is_group: Boolean(u.is_group),
-                status: u.status || "offline",
-            }));
-            sessionStorage.setItem("recentChats", JSON.stringify(snapshot));
-            window.dispatchEvent(new Event("sessionStorageUpdate"));
-        } catch {
-            // ignore storage errors
-        }
-    }, [activeUsers]);
-
-    // Honor pending chat selection launched from Home's Recent Chats card
-    useEffect(() => {
-        let pendingId = null;
-        try {
-            pendingId = sessionStorage.getItem("pendingSelectChatId");
-        } catch {
-            return;
-        }
-        if (!pendingId) return;
-        const pool = [...(Array.isArray(activeUsers) ? activeUsers : []), ...(Array.isArray(users) ? users : [])];
-        const target = pool.find((u) => areIdsEqual(u.id, pendingId));
-        if (target) {
-            try {
-                sessionStorage.removeItem("pendingSelectChatId");
-            } catch {
-                // ignore
-            }
-            setSelectedUser(target);
-        }
-    }, [activeUsers, users]);
 
     const currentTheme = useMemo(() => THEMES[theme] || THEMES.dark, [theme]);
 
@@ -2305,43 +2265,6 @@ const Messages = () => {
     }, [selectedUser, aiMode, activeBranch, localIdentity]);
     sendMessageRef.current = sendMessage;
 
-    const handleQuickAiPrompt = useCallback((promptText) => {
-        const cleaned = typeof promptText === "string" ? promptText.trim() : "";
-        if (!cleaned) return;
-        const bot = (Array.isArray(users) ? users : []).find((u) => u.is_bot || u.username === "VORTEX-9") ||
-            (Array.isArray(activeUsers) ? activeUsers : []).find((u) => u.is_bot || u.username === "VORTEX-9") || {
-                id: 7,
-                username: "VORTEX-9",
-                email: "vortex9@system.bot",
-                avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=VORTEX9&backgroundColor=080b1e",
-                avatar_url: "https://api.dicebear.com/7.x/bottts/svg?seed=VORTEX9&backgroundColor=080b1e",
-                status: "online",
-                is_bot: true,
-                custom_status: "Gemini Live 1 Online",
-            };
-        setSelectedUser(bot);
-        activeUserRef.current = bot;
-        setTimeout(() => {
-            sendMessageRef.current?.(cleaned, { receiver_id: bot.id });
-        }, 120);
-    }, [users, activeUsers]);
-
-    // Consume prompts launched from Home's LiveAiCommandBar
-    useEffect(() => {
-        let pendingPrompt = null;
-        try {
-            pendingPrompt = sessionStorage.getItem("pendingAiPrompt");
-            if (pendingPrompt) {
-                sessionStorage.removeItem("pendingAiPrompt");
-            }
-        } catch {
-            return;
-        }
-        if (pendingPrompt && pendingPrompt.trim()) {
-            handleQuickAiPrompt(pendingPrompt);
-        }
-    }, [handleQuickAiPrompt]);
-
     /* ── Message Retry (via WebSocket or Guaranteed REST Fallback) ─────── */
     const retryMessage = useCallback(async (failedMsg) => {
         if (!failedMsg || !failedMsg.temp_id) return;
@@ -2848,10 +2771,7 @@ const Messages = () => {
                             />
                             </ErrorBoundary>
                         ) : (
-                            <EmptyState
-                                onOpenSearch={handleOpenSearch}
-                                onQuickPrompt={handleQuickAiPrompt}
-                            />
+                            <EmptyState onOpenSearch={handleOpenSearch} />
                         )}
 
                         {/* Vanish Mode Active Cyber Guard Overlay */}

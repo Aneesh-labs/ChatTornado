@@ -47,7 +47,7 @@ No unlockable themes.
 No hidden developer commands.
 ===========================================
 */
-// LoginDesktop2 (Variant 2: Signal Field)
+{ console.log("LoginDesktop2 loaded!") }
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
@@ -715,18 +715,21 @@ export default function LoginDesktop() {
                                 transition={{ duration: 7.5, repeat: Infinity, ease: "linear", repeatDelay: 2.5 }}
                             />
 
-                            <div className="h-[1px] bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
+                            <div
+                                className="h-1 bg-[linear-gradient(90deg,var(--accent),#f472b6,#86efac)] bg-[length:200%_100%]"
+                                style={{ animation: "chattornado-strip-flow 6s linear infinite" }}
+                            />
                             <div className="p-8">
                                 <div className="flex items-start justify-between gap-5">
                                     <div>
-                                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-zinc-400">
-                                            {isLogin ? "Sign in" : "Create account"}
+                                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/42">
+                                            {isLogin ? "Secure entry" : "Create account"}
                                         </p>
-                                        <h2 className="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-100">
-                                            {isLogin ? "Welcome back." : "Create your space."}
+                                        <h2 className="mt-3 text-4xl font-black tracking-tight">
+                                            {isLogin ? "Welcome back." : "Join the storm."}
                                         </h2>
                                     </div>
-                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/12 bg-white/[0.06]">
                                         {isLogin ? (
                                             <ShieldCheck className="h-5 w-5" style={{ color: "var(--accent)" }} />
                                         ) : (
@@ -735,10 +738,10 @@ export default function LoginDesktop() {
                                     </div>
                                 </div>
 
-                                <p className="mt-3 text-sm leading-6 text-zinc-400">
+                                <p className="mt-4 text-sm leading-6 text-white/55">
                                     {isLogin
-                                        ? "Pick up your conversations, live AI threads, and arcade matches."
-                                        : "Create your ChatTornado account and start messaging privately."}
+                                        ? "Sign in with the same backend authentication used by the rest of the app."
+                                        : "Create your ChatTornado account and start messaging securely."}
                                 </p>
 
                                 <div className="mt-8 space-y-4">
@@ -988,7 +991,7 @@ export default function LoginDesktop() {
                                                 transition={{ duration: 0.25 }}
                                                 className="flex items-center gap-2"
                                             >
-                                                {isLogin ? "Sign in" : "Create account"}
+                                                {isLogin ? "Open dashboard" : "Create account"}
                                                 <ArrowRight className="h-4 w-4" />
                                             </motion.span>
                                         )}

@@ -2,31 +2,41 @@ import React, { useMemo, useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
     BarChart3,
-    Compass,
     Gamepad2,
     Globe,
     Home,
     LogOut,
-    Maximize2,
     MessageSquareText,
-    Minimize2,
     Radio,
-    Search,
     Settings,
     Shield,
     Smartphone,
+    Sparkles,
     UserRound,
+    Zap,
+    HelpCircle,
+    Search,
     WifiOff,
+    Palette,
+    Maximize2,
+    Minimize2,
 } from "lucide-react";
 import { clearAdminSession } from "../../utils/adminSession";
 import PortfolioOnboardingModal from "../../Components/PortfolioOnboardingModal";
 import AndroidAppDownloadModal from "../../Components/AndroidAppDownloadModal";
 import CommandPaletteModal from "../../Components/CommandPaletteModal";
 
+const ACCENT_THEMES = [
+    { id: "sky", label: "Sky Cyan", orb1: "bg-sky-500/12", orb2: "bg-indigo-600/12" },
+    { id: "violet", label: "Violet Pulse", orb1: "bg-violet-500/14", orb2: "bg-fuchsia-600/12" },
+    { id: "emerald", label: "Emerald Matrix", orb1: "bg-emerald-500/12", orb2: "bg-teal-600/12" },
+    { id: "amber", label: "Amber Solar", orb1: "bg-amber-500/12", orb2: "bg-rose-600/10" },
+];
+
 const navItems = [
     { to: "/home", label: "Home", icon: Home, badge: null },
-    { to: "/messages", label: "Messages", icon: MessageSquareText, badge: "Live" },
-    { to: "/darkweb", label: "Peer Mesh", icon: Globe, badge: "P2P", mobileOnly: true },
+    { to: "/messages", label: "Messages", icon: MessageSquareText, badge: "AI" },
+    { to: "/darkweb", label: "Dark Web", icon: Globe, badge: "P2P", mobileOnly: true },
     { to: "/arcade", label: "Arcade", icon: Gamepad2, badge: null },
     { to: "/insights", label: "Insights", icon: BarChart3, badge: null },
     { to: "/profile", label: "Profile", icon: UserRound, badge: null },
@@ -36,7 +46,7 @@ const navItems = [
 export default function DashboardLayout() {
     const navigate = useNavigate();
     const [username, setUsername] = useState(() => sessionStorage.getItem("username") || "Member");
-    const [role] = useState(() => {
+    const [role, setRole] = useState(() => {
         try {
             const token = sessionStorage.getItem("token");
             if (token) {
@@ -64,9 +74,7 @@ export default function DashboardLayout() {
             } else if (document.documentElement?.requestFullscreen) {
                 await document.documentElement.requestFullscreen();
             }
-        } catch {
-            // ignore fullscreen rejection
-        }
+        } catch (_) {}
     };
 
     useEffect(() => {
@@ -74,6 +82,17 @@ export default function DashboardLayout() {
         document.addEventListener("fullscreenchange", onFs);
         return () => document.removeEventListener("fullscreenchange", onFs);
     }, []);
+    const [accentId, setAccentId] = useState(() => {
+        try { return localStorage.getItem("chattornado_accent") || "sky"; } catch (_) { return "sky"; }
+    });
+
+    const cycleAccent = () => {
+        const idx = ACCENT_THEMES.findIndex((t) => t.id === accentId);
+        const next = ACCENT_THEMES[(idx + 1) % ACCENT_THEMES.length];
+        setAccentId(next.id);
+        try { localStorage.setItem("chattornado_accent", next.id); } catch (_) {}
+    };
+    const activeAccent = ACCENT_THEMES.find((t) => t.id === accentId) || ACCENT_THEMES[0];
 
     useEffect(() => {
         const onOnline = () => setIsOnline(true);
@@ -108,10 +127,10 @@ export default function DashboardLayout() {
         if (isAdmin) {
             base.push({
                 to: "/admin",
-                label: "Admin",
+                label: "Admin Board",
                 icon: Shield,
-                badge: "Owner",
-                isAdminOnly: true,
+                badge: "ROOT",
+                isAdminOnly: true
             });
         }
         return base;
@@ -163,7 +182,7 @@ export default function DashboardLayout() {
     };
 
     return (
-        <div className="relative flex h-screen h-[100dvh] w-full overflow-hidden bg-[#09090b] text-zinc-100 selection:bg-sky-500/30 selection:text-white">
+        <div className="relative flex h-screen h-[100dvh] w-full overflow-hidden bg-[#07090d] text-white selection:bg-sky-500/30 selection:text-white">
             <PortfolioOnboardingModal
                 isOpen={showOnboarding}
                 onClose={() => setShowOnboarding(false)}
@@ -177,105 +196,107 @@ export default function DashboardLayout() {
                 isOpen={cmdOpen}
                 onClose={() => setCmdOpen(false)}
                 isAdmin={isAdmin}
-                onCycleAccent={() => {}}
+                onCycleAccent={cycleAccent}
                 onOpenAndroid={() => setShowAndroidModal(true)}
                 onOpenTour={() => setShowOnboarding(true)}
             />
 
-            {/* Refined Obsidian Studio single subtle top-left radial glow */}
-            <div className="pointer-events-none absolute -top-48 left-1/4 h-[420px] w-[620px] rounded-full bg-sky-500/[0.045] blur-[140px]" />
+            {/* Ambient Multi-Layer Background Mesh */}
+            <div className={`pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full ${activeAccent.orb1} blur-[120px] transition-colors duration-700`} />
+            <div className={`pointer-events-none absolute top-1/3 -right-40 h-[600px] w-[600px] rounded-full ${activeAccent.orb2} blur-[140px] transition-colors duration-700`} />
+            <div className="pointer-events-none absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-amber-500/8 blur-[130px]" />
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:48px_48px]" />
 
-            {/* Desktop Obsidian Sidebar */}
-            <aside className="relative z-10 hidden w-[252px] shrink-0 border-r border-white/[0.07] bg-[#0c0c0f] p-3.5 lg:flex lg:flex-col h-full overflow-hidden">
+            {/* Desktop Elevated Sidebar */}
+            <aside className="relative z-10 hidden w-[280px] shrink-0 border-r border-white/10 bg-[#090c14]/90 p-4 backdrop-blur-2xl lg:flex lg:flex-col shadow-[12px_0_48px_rgba(0,0,0,0.5)] h-full overflow-hidden">
                 {/* Brand Header */}
-                <div className="flex items-center justify-between gap-2 px-2 py-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.12] bg-white/[0.05] text-sky-400">
-                            <Radio className="h-4 w-4" />
-                            <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-[1.5px] border-[#0c0c0f] bg-emerald-400" />
+                <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 shadow-lg group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <div className="relative flex items-center gap-3">
+                        <div className="relative grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 text-white shadow-[0_0_24px_rgba(56,189,248,0.4)]">
+                            <Radio className="h-5 w-5 animate-pulse" />
+                            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#090c14] bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                         </div>
-                        <div className="min-w-0">
-                            <span className="block truncate text-sm font-semibold tracking-tight text-zinc-100">
-                                ChatTornado
-                            </span>
-                            <span className="block truncate text-[10px] text-zinc-500">
-                                Gemini Live 1
-                            </span>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                                <span className="truncate text-base font-black tracking-tight bg-gradient-to-r from-white via-white/95 to-white/70 bg-clip-text text-transparent">
+                                    Chat Tornado
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-300/80">
+                                <Sparkles className="h-3 w-3 text-sky-400 animate-spin" style={{ animationDuration: "8s" }} />
+                                <span>VORTEX AI Core</span>
+                            </div>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={toggleAppFullscreen}
-                        title={appFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                        aria-label={appFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200 transition cursor-pointer"
-                    >
-                        {appFullscreen ? <Minimize2 className="h-3.5 w-3.5 text-sky-400" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                    </button>
                 </div>
 
-                {/* Search / Command Bar Trigger */}
-                <div className="mt-2 px-0.5">
+                {/* System Telemetry Micro-Pill + Quick Jump */}
+                <div className="mt-3 flex items-center gap-1.5">
                     <button
                         type="button"
                         onClick={() => setCmdOpen(true)}
-                        className="w-full flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#131317] hover:bg-[#18181d] hover:border-white/[0.14] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition cursor-pointer"
-                        title="Open command palette (Ctrl+K)"
+                        className="flex-1 flex items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-2 text-xs font-bold text-white/75 transition cursor-pointer"
+                        title="Open Global Command Palette (Ctrl+K)"
                     >
-                        <span className="flex items-center gap-2">
-                            <Search className="h-3.5 w-3.5 text-zinc-500" />
-                            <span>Search...</span>
+                        <span className="flex items-center gap-1.5">
+                            <Search className="h-3.5 w-3.5 text-sky-300" />
+                            <span>Quick Jump</span>
                         </span>
-                        <kbd className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
-                            ⌘K
-                        </kbd>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/60">⌘K</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={cycleAccent}
+                        title={`Theme Accent: ${activeAccent.label}`}
+                        aria-label="Cycle ambient accent theme"
+                        className="p-2 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] text-sky-300 transition cursor-pointer"
+                    >
+                        <Palette className="h-4 w-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={toggleAppFullscreen}
+                        title={appFullscreen ? "Exit Fullscreen" : "Fullscreen App"}
+                        aria-label={appFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                        className="p-2 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white transition cursor-pointer"
+                    >
+                        {appFullscreen ? <Minimize2 className="h-4 w-4 text-cyan-300" /> : <Maximize2 className="h-4 w-4" />}
                     </button>
                 </div>
 
-                {/* Navigation */}
-                <nav className="mt-4 flex flex-1 flex-col gap-0.5 min-h-0 overflow-y-auto custom-scrollbar pr-0.5" aria-label="Dashboard navigation">
+                {/* Navigation Items */}
+                <nav className="mt-4 flex flex-1 flex-col gap-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5" aria-label="Dashboard navigation">
                     {activeNavItems.filter((item) => !item.mobileOnly).map(({ to, label, icon: Icon, badge, isAdminOnly }) => (
                         <NavLink
                             key={to}
                             to={to}
                             className={({ isActive }) =>
                                 [
-                                    "group relative flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-sky-400/60",
+                                    "group relative flex min-h-[46px] items-center gap-3.5 rounded-xl border px-3.5 text-sm font-bold transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60",
                                     isActive
-                                        ? "bg-white/[0.08] text-white"
+                                        ? isAdminOnly
+                                            ? "border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-amber-500/5 text-amber-200 shadow-[0_8px_24px_rgba(245,158,11,0.3)] font-black"
+                                            : "border-white/20 bg-gradient-to-r from-white/12 via-white/8 to-white/5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.15)] font-black"
                                         : isAdminOnly
-                                            ? "text-amber-300/80 hover:bg-amber-500/10 hover:text-amber-200"
-                                            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100",
+                                            ? "border-amber-500/30 bg-amber-500/5 text-amber-300 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-100"
+                                            : "border-transparent text-white/60 hover:border-white/10 hover:bg-white/[0.045] hover:text-white",
                                 ].join(" ")
                             }
                         >
                             {({ isActive }) => (
                                 <>
                                     {isActive && (
-                                        <span
-                                            className={`absolute left-0 top-2 bottom-2 w-[2px] rounded-full ${
-                                                isAdminOnly ? "bg-amber-400" : "bg-sky-400"
-                                            }`}
-                                        />
+                                        <span className={`absolute left-0 top-2 bottom-2 w-1 rounded-r-full shadow-[0_0_12px_rgba(56,189,248,0.8)] ${isAdminOnly ? "bg-gradient-to-b from-amber-400 to-rose-500" : "bg-gradient-to-b from-sky-400 to-indigo-500"}`} />
                                     )}
-                                    <Icon
-                                        className={`h-4 w-4 shrink-0 transition-colors ${
-                                            isActive
-                                                ? isAdminOnly
-                                                    ? "text-amber-300"
-                                                    : "text-sky-400"
-                                                : "text-zinc-500 group-hover:text-zinc-300"
-                                        }`}
-                                    />
+                                    <Icon className={`h-4.5 w-4.5 shrink-0 transition-transform group-hover:scale-110 ${isActive ? (isAdminOnly ? "text-amber-300" : "text-sky-300") : (isAdminOnly ? "text-amber-400" : "text-white/60 group-hover:text-white")}`} />
                                     <span className="truncate flex-1">{label}</span>
                                     {badge && (
-                                        <span
-                                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                                isAdminOnly
-                                                    ? "bg-amber-500/15 text-amber-300"
-                                                    : "bg-sky-500/12 text-sky-300"
-                                            }`}
-                                        >
+                                        <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black shadow-sm ${
+                                            isAdminOnly
+                                                ? "bg-amber-500/20 border-amber-400/40 text-amber-300 animate-pulse"
+                                                : "bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border-sky-400/30 text-sky-300"
+                                        }`}>
                                             {badge}
                                         </span>
                                     )}
@@ -285,112 +306,113 @@ export default function DashboardLayout() {
                     ))}
                 </nav>
 
-                {/* Understated Footer Utilities (Calm Demo & Tour + Android App) */}
-                <div className="mt-auto space-y-1 border-t border-white/[0.07] pt-3">
-                    <button
-                        type="button"
-                        onClick={() => setShowOnboarding(true)}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100 transition cursor-pointer"
-                        title="Open guided tour & demo workspace"
-                    >
-                        <Compass className="h-3.5 w-3.5 text-zinc-500" />
-                        <span>Tour &amp; Demo</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setShowAndroidModal(true)}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100 transition cursor-pointer"
-                        title="Download Android App (APK & QR)"
-                    >
-                        <span className="flex items-center gap-2.5">
-                            <Smartphone className="h-3.5 w-3.5 text-zinc-500" />
-                            <span>Android app</span>
-                        </span>
-                        <span className="font-mono text-[10px] text-zinc-600">APK</span>
-                    </button>
-
-                    {/* User Row */}
-                    <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#131317] p-2.5">
-                        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.1] bg-white/[0.06] text-xs font-semibold text-zinc-100">
+                {/* User Card & Logout */}
+                <div className="space-y-2.5 border-t border-white/10 pt-4">
+                    <div className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.035] p-3 shadow-inner">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-tr from-sky-400 via-indigo-500 to-purple-600 text-sm font-black text-white shadow-md">
                             {initial}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-medium text-zinc-100">{username}</p>
-                            <p className="flex items-center gap-1 text-[10px] text-zinc-500">
-                                <Shield className="h-2.5 w-2.5 text-emerald-400 shrink-0" />
-                                <span className="truncate">End-to-end encrypted</span>
+                            <p className="truncate text-sm font-bold text-white/95">{username}</p>
+                            <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                                <Shield className="h-3 w-3 shrink-0" />
+                                <span>Zero-Knowledge Vault</span>
                             </p>
                         </div>
                     </div>
 
                     <button
                         type="button"
-                        onClick={handleLogout}
-                        className="flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-transparent text-xs font-medium text-zinc-400 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-200 cursor-pointer"
+                        onClick={() => setShowAndroidModal(true)}
+                        className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-bold text-emerald-300 shadow-lg transition-all active:scale-[0.98] outline-none cursor-pointer mb-2 group"
+                        title="Download Native Android APK & QR"
                     >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>Sign out</span>
+                        <Smartphone className="h-4 w-4 text-emerald-400 group-hover:scale-110 transition-transform" />
+                        <span>Get Android App</span>
+                        <span className="rounded-full bg-emerald-500/25 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-emerald-200">
+                            APK
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowOnboarding(true)}
+                        className="interactive-shimmer-btn flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl text-xs font-bold text-white shadow-lg transition-all active:scale-[0.98] outline-none cursor-pointer mb-2 group"
+                        title="Interactive Guided Tour & Live Demo"
+                    >
+                        <Sparkles className="h-4 w-4 text-amber-300 group-hover:rotate-12 transition-transform" />
+                        <span>Interactive Demo & Tour</span>
+                        <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-200">
+                            DEMO
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 text-xs font-bold text-red-200 transition-all hover:border-red-400/40 hover:bg-red-500/20 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                    >
+                        <LogOut className="h-4 w-4" />
+                        <span>Disconnect Session</span>
                     </button>
                 </div>
             </aside>
 
-            {/* Main Stage */}
-            <main
-                id="main-content"
-                className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden h-full ${
-                    isMobileChatActive ? "pb-0" : "pb-[calc(56px+env(safe-area-inset-bottom))]"
-                } lg:pb-0`}
-                role="main"
-            >
-                {/* Mobile Top Bar */}
+            {/* Main Stage Content */}
+            <main id="main-content" className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden h-full ${isMobileChatActive ? "pb-0" : "pb-[calc(54px+env(safe-area-inset-bottom))]"} lg:pb-0`} role="main">
+                {/* Mobile Top App Bar (Hidden when in active mobile chat to maximize viewport) */}
                 {!isMobileChatActive && (
-                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] bg-[#0c0c0f]/95 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-xl lg:hidden">
+                    <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#090c14]/90 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-2xl lg:hidden shadow-md">
                         <div className="flex items-center gap-2 min-w-0">
-                            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.1] bg-white/[0.05] text-sky-400">
-                                <Radio className="h-4 w-4" />
+                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 text-white shadow-md">
+                                <Radio className="h-4 w-4 animate-pulse" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-semibold tracking-tight truncate text-zinc-100">
-                                    ChatTornado
-                                </p>
-                                <p className="text-[10px] text-zinc-500 truncate">Gemini Live 1</p>
+                                <p className="text-sm font-black tracking-tight truncate">Chat Tornado</p>
+                                <p className="text-[10px] font-semibold text-sky-300/80 truncate">VORTEX AI World</p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={toggleAppFullscreen}
+                                className="grid h-9 w-9 place-items-center rounded-xl border border-white/15 bg-white/[0.06] text-white/80 active:scale-95 transition-all"
+                                aria-label={appFullscreen ? "Exit fullscreen" : "Fullscreen app"}
+                                title={appFullscreen ? "Exit Fullscreen" : "Fullscreen App"}
+                            >
+                                {appFullscreen ? <Minimize2 className="h-4 w-4 text-cyan-300" /> : <Maximize2 className="h-4 w-4" />}
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => setCmdOpen(true)}
-                                className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-300 active:scale-95 transition"
-                                aria-label="Search"
-                                title="Search (⌘K)"
+                                className="grid h-9 w-9 place-items-center rounded-xl border border-sky-400/30 bg-sky-500/15 text-sky-300 active:scale-95 transition-all"
+                                aria-label="Quick Jump Command Palette"
+                                title="Quick Jump (⌘K)"
                             >
                                 <Search className="h-4 w-4" />
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setShowOnboarding(true)}
-                                className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-300 active:scale-95 transition"
-                                aria-label="Tour and demo"
-                                title="Tour & Demo"
+                                onClick={() => setShowAndroidModal(true)}
+                                className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 active:scale-95 transition-all"
+                                aria-label="Get Android App APK"
+                                title="Get Android App (APK & QR)"
                             >
-                                <Compass className="h-4 w-4" />
+                                <Smartphone className="h-4 w-4 text-emerald-400" />
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setShowAndroidModal(true)}
-                                className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-300 active:scale-95 transition"
-                                aria-label="Android app"
-                                title="Android app"
+                                onClick={() => setShowOnboarding(true)}
+                                className="interactive-shimmer-btn grid h-9 w-9 place-items-center rounded-xl text-white active:scale-95 transition-all"
+                                aria-label="Guided Tour & Demo"
+                                title="Guided Tour & Demo"
                             >
-                                <Smartphone className="h-4 w-4" />
+                                <Sparkles className="h-4 w-4 text-amber-300 animate-pulse" />
                             </button>
                             <button
                                 type="button"
                                 onClick={handleLogout}
-                                className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 active:scale-95 transition"
-                                aria-label="Sign out"
-                                title="Sign out"
+                                className="grid h-9 w-9 place-items-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-200 active:scale-95 transition-all"
+                                aria-label="Logout"
+                                title="Logout"
                             >
                                 <LogOut className="h-4 w-4" />
                             </button>
@@ -399,47 +421,40 @@ export default function DashboardLayout() {
                 )}
 
                 {!isOnline && (
-                    <div className="mx-3 mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 flex items-center justify-center gap-2">
-                        <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                        <span>You are offline. Changes will sync when reconnected.</span>
+                    <div className="mx-3 mt-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 flex items-center justify-center gap-2">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        <span>You are offline — messages &amp; scores will sync when reconnected.</span>
                     </div>
                 )}
 
                 <Outlet />
 
-                {/* Mobile Bottom Navigation */}
+                {/* Mobile Lower Navigation Bar (Hidden in active chat to maximize typing & message area) */}
                 {!isMobileChatActive && (
-                    <nav
-                        className="fixed bottom-0 inset-x-0 z-50 flex h-[56px] items-center justify-around overflow-x-auto no-scrollbar border-t border-white/[0.07] bg-[#0c0c0f]/95 px-1 backdrop-blur-xl lg:hidden"
-                        aria-label="Mobile dashboard navigation"
-                    >
-                        {activeNavItems
-                            .filter((item) => !item.mobileOnly || item.to === "/darkweb" || item.isAdminOnly)
-                            .map(({ to, label, icon: Icon }) => (
-                                <NavLink
-                                    key={to}
-                                    to={to}
-                                    className={({ isActive }) =>
-                                        [
-                                            "flex h-full flex-1 min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[9px] font-medium transition-colors active:scale-95 touch-manipulation",
-                                            isActive
-                                                ? "text-sky-400"
-                                                : "text-zinc-500 hover:text-zinc-200",
-                                        ].join(" ")
-                                    }
-                                >
-                                    {({ isActive }) => (
-                                        <>
-                                            <div className={`p-1 rounded-md transition-colors ${isActive ? "bg-sky-500/12" : ""}`}>
-                                                <Icon className="h-4 w-4 shrink-0" />
-                                            </div>
-                                            <span className="truncate max-w-[48px] leading-tight text-[9px]">
-                                                {label.split(" ")[0]}
-                                            </span>
-                                        </>
-                                    )}
-                                </NavLink>
-                            ))}
+                    <nav className="fixed bottom-0 inset-x-0 z-50 flex h-[54px] items-center justify-around overflow-x-auto no-scrollbar border-t border-white/10 bg-[#090c14]/95 px-1 backdrop-blur-2xl lg:hidden shadow-[0_-4px_24px_rgba(0,0,0,0.6)]" aria-label="Mobile dashboard navigation">
+                        {activeNavItems.filter(item => !item.mobileOnly || item.to === "/darkweb" || item.isAdminOnly).map(({ to, label, icon: Icon, isAdminOnly }) => (
+                            <NavLink
+                                key={to}
+                                to={to}
+                                className={({ isActive }) =>
+                                    [
+                                        "flex h-full flex-1 min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[9px] font-semibold transition-all active:scale-95 touch-manipulation",
+                                    isActive
+                                        ? "text-sky-300 font-bold"
+                                        : "text-white/50 hover:text-white hover:bg-white/[0.04]",
+                                ].join(" ")
+                            }
+                        >
+                            {({ isActive }) => (
+                                <>
+                                    <div className={`p-1 rounded-lg transition-colors ${isActive ? "bg-sky-500/20 text-sky-300" : ""}`}>
+                                        <Icon className="h-4 w-4 shrink-0" />
+                                    </div>
+                                    <span className="truncate max-w-[46px] leading-tight text-[8.5px]">{label.split(" ")[0]}</span>
+                                </>
+                            )}
+                        </NavLink>
+                    ))}
                     </nav>
                 )}
             </main>

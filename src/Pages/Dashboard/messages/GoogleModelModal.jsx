@@ -408,23 +408,11 @@ export default function GoogleModelModal({ isOpen, onClose }) {
         });
     }, [activeTab, openrouterCatalog, searchQuery, filterFreeOnly, activeCategory]);
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const onKeyDown = (e) => {
-            if (e.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [isOpen, onClose]);
-
     if (!isOpen) return null;
 
     return (
         <AnimatePresence>
             <motion.div
-                role="dialog"
-                aria-modal="true"
-                aria-label="AI Neural Engine Model Selector"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -481,7 +469,7 @@ export default function GoogleModelModal({ isOpen, onClose }) {
                             <Globe className="w-3.5 h-3.5 text-cyan-400" />
                             <span>Google Gemini</span>
                             <span className="text-[9px] bg-cyan-500/30 text-cyan-200 px-1.5 py-0.2 rounded-md font-semibold">
-                                {GOOGLE_MODELS.length} Models
+                                4 Models
                             </span>
                         </button>
                         <button

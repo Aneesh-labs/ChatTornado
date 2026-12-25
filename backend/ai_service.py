@@ -153,39 +153,6 @@ def normalize_gemini_model(model_name: Optional[str]) -> str:
     """Maps requested model slugs to active upstream Gemini API models, routing legacy/default requests to Gemini 4 Hydrogen."""
     if not model_name or not isinstance(model_name, str):
         return PRIMARY_GEMINI_MODEL
-
-
-def compute_semantic_embedding(
-    text: str,
-    output_dimensionality: int = 768,
-    is_query: bool = True,
-    title: str = "ChatTornado Note",
-) -> Optional[List[float]]:
-    """Computes a unit-normalized MRL vector using gemini-embedding-2 (task-in-text convention)."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    clean = (text or "").strip()
-    if not api_key or not clean:
-        return None
-    formatted = (
-        f"task: search result | query: {clean}"
-        if is_query
-        else f"title: {title} | text: {clean}"
-    )
-    try:
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=api_key)
-        response = client.models.embed_content(
-            model="gemini-embedding-2",
-            contents=formatted,
-            config=types.EmbedContentConfig(output_dimensionality=output_dimensionality),
-        )
-        embeddings = getattr(response, "embeddings", None) or []
-        if embeddings and getattr(embeddings[0], "values", None):
-            return list(embeddings[0].values)
-    except Exception as exc:
-        logger.warning("gemini-embedding-2 fallback skipped: %s", exc)
-    return None
     raw = model_name.strip()
     if not raw or "/" in raw:
         return raw  # Preserve OpenRouter provider/model slugs

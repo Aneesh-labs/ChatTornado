@@ -1,4 +1,4 @@
-// LoginDesktop3 (Variant 3: Monolith Studio)
+{ console.log("LoginDesktop3 loaded!") }
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -273,20 +273,20 @@ export default function LoginDesktop() {
                     className="relative overflow-hidden rounded-lg border border-white/15 bg-[#080b10]/78 shadow-[0_34px_120px_rgba(0,0,0,0.62)] backdrop-blur-2xl"
                     style={{ "--accent": activePalette.accent }}
                 >
-                    <div className="h-[1px] bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
+                    <div className="h-1 bg-[linear-gradient(90deg,var(--accent),#f472b6,#86efac)]" />
                     <div className="p-8">
                         <div className="flex items-start justify-between gap-5">
                             <div>
-                                <p className="text-xs font-medium uppercase tracking-[0.18em] text-zinc-400">Sign in</p>
-                                <h2 className="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-100">Welcome back.</h2>
+                                <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/42">Secure entry</p>
+                                <h2 className="mt-3 text-4xl font-black tracking-tight">Welcome back.</h2>
                             </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/12 bg-white/[0.06]">
                                 <ShieldCheck className="h-5 w-5" style={{ color: activePalette.accent }} />
                             </div>
                         </div>
 
-                        <p className="mt-3 text-sm leading-6 text-zinc-400">
-                            Pick up your conversations, live AI threads, and arcade matches.
+                        <p className="mt-4 text-sm leading-6 text-white/55">
+                            Sign in with the same backend authentication used by the rest of the app.
                         </p>
 
                         <div className="mt-8 space-y-4">
@@ -349,7 +349,7 @@ export default function LoginDesktop() {
                             disabled={isSubmitting}
                             className="mt-7 flex min-h-[58px] w-full items-center justify-center gap-3 rounded-lg bg-white px-5 text-sm font-black text-[#07131d] shadow-[0_20px_46px_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_58px_rgba(255,255,255,0.17)] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:translate-y-0"
                         >
-                            {isSubmitting ? "Signing in..." : "Sign in"}
+                            {isSubmitting ? "Verifying..." : "Open dashboard"}
                             <ArrowRight className="h-4 w-4" />
                         </button>
 

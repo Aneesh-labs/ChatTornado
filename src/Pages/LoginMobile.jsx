@@ -77,7 +77,7 @@
 // Easter Egg 24:
 // Holding the logo or activating special modes temporarily increases
 // tornado velocity and particle count.
-// LoginMobile (Variant 5: Pocket Studio)
+{ console.log("LoginMobile loaded!") }
 
 import API from "../Services/API";
 import { formatApiError } from "../utils/apiError";
@@ -868,7 +868,7 @@ const TactileActionButton = ({
                     </div>
                 ) : (
                     <div className="flex items-center space-x-2">
-                        <span>Sign in</span>
+                        <span>Establish Connection</span>
                         <Sparkles className="w-4 h-4 opacity-70" />
                     </div>
                 )}
@@ -1207,7 +1207,7 @@ export default function LoginMobile() {
                     password: passwordCredential
                 };
                 await API.post("/signup", payload);
-                setAmbientGreetingText("Signed in. Opening your workspace...");
+                setAmbientGreetingText("Identity established. Logging in...");
                 
                 // Direct login request
                 const loginResponse = await API.post("/login", {
@@ -1612,7 +1612,7 @@ const getGreeting = () => {
         return [
             "Good morning.",
             "The storm is waking.",
-            "Set up your workspace.",
+            "Initialize your workspace.",
             "A clean dawn approach."
         ];
     }

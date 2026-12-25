@@ -18,24 +18,6 @@ export default defineConfig({
     },
   },
 
-  build: {
-    target: "es2022",
-    cssCodeSplit: true,
-    chunkSizeWarningLimit: 900,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
-          if (id.includes("/three/")) return "three-vendor";
-          if (id.includes("/framer-motion/")) return "motion-vendor";
-          if (id.includes("/lucide-react/")) return "icons-vendor";
-          if (id.includes("/katex/") || id.includes("/marked/") || id.includes("/dompurify/")) return "math-vendor";
-          if (id.includes("/react/") || id.includes("/react-dom/") || id.includes("/react-router-dom/")) return "react-vendor";
-        },
-      },
-    },
-  },
-
   server: {
     host: '0.0.0.0', // Listen on all network interfaces
     ...(process.env.VITE_HMR_HOST ? {

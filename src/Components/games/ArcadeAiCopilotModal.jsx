@@ -51,21 +51,15 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
   const [liveStatus, setLiveStatus] = useState("idle");
   const [micActive, setMicActive] = useState(false);
   const [extendedThinking, setExtendedThinking] = useState(false);
-  const [duplexMode, setDuplexMode] = useState(false);
   const [transcripts, setTranscripts] = useState([]);
   const [liveError, setLiveError] = useState("");
 
   useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === "Escape" && isOpen) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
       liveClientRef.current?.disconnect();
       liveClientRef.current = null;
     };
-  }, [isOpen, onClose]);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -169,18 +163,15 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
     const res = await client.connect({
       gameId: activeGameId === "auto" ? "chattornado-arcade" : activeGameId,
       extendedThinking,
-      duplex: duplexMode,
     });
     if (!res.ok) {
       setLiveError(res.reason || "Live API unavailable offline — use AI Chat or TTS below.");
       return;
     }
     const gName = activeGameId === "auto" ? "ChatTornado Arcade" : activeGameId;
-    if (!duplexMode) {
-      client.sendTextTelemetry(
-        `Player ${profile.callsign} (${profile.playstyle}) joined Live session for ${gName}. High scores: ${JSON.stringify(highScores)}.`
-      );
-    }
+    client.sendTextTelemetry(
+      `Player ${profile.callsign} (${profile.playstyle}) joined Live session for ${gName}. High scores: ${JSON.stringify(highScores)}.`
+    );
   };
 
   const toggleMic = async () => {
@@ -196,12 +187,7 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Arcade Gemini AI Hub"
-      className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
-    >
+    <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
       <div className="w-full max-w-2xl max-h-[90dvh] rounded-3xl border border-white/15 bg-[#0c1118]/95 text-white shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
@@ -213,7 +199,7 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
               <div className="text-sm font-black tracking-tight flex items-center gap-2">
                 Arcade Gemini AI Hub
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                  Live 1 + Duplex
+                  3.8 Flash + Live
                 </span>
               </div>
               <div className="text-xs text-white/55">
@@ -369,7 +355,7 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
                     </span>
                   </div>
                   <div className="text-xs text-white/55 mt-0.5">
-                    Server mints interaction-scoped v1beta Ephemeral Auth Token for Gemini Live 1 / Duplex 1.
+                    Server mints 1-use Ephemeral Auth Token for Gemini 3.8 Live WebSocket audio.
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -400,33 +386,16 @@ const ArcadeAiCopilotModal = ({ isOpen, activeGameId = "auto", onSelectGame, onC
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-xs text-white/75 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={extendedThinking}
-                    onChange={(e) => setExtendedThinking(e.target.checked)}
-                    disabled={liveStatus === "connected"}
-                    className="accent-violet-400"
-                  />
-                  Enable deeper strategy reasoning (thinking level: medium / LOW)
-                </label>
-                <label className="flex items-center gap-2 text-xs text-white/75 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={duplexMode}
-                    onChange={(e) => setDuplexMode(e.target.checked)}
-                    disabled={liveStatus === "connected"}
-                    className="accent-emerald-400"
-                  />
-                  Full-Duplex mode (gemini-live-duplex-1 preview — overlapping speech &amp; backchannels)
-                </label>
-                {duplexMode && (
-                  <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-400/30 text-[11px] text-sky-200">
-                    Privacy notice: Full-Duplex keeps microphone capture continuous while connected and should only be used in active, consented sessions (never always-on).
-                  </div>
-                )}
-              </div>
+              <label className="flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={extendedThinking}
+                  onChange={(e) => setExtendedThinking(e.target.checked)}
+                  disabled={liveStatus === "connected"}
+                  className="accent-violet-400"
+                />
+                Use Gemini 3.8 Live Extended Thinking (deeper strategy reasoning)
+              </label>
 
               {liveError && (
                 <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-xs text-amber-200">
